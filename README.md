@@ -65,7 +65,7 @@ Plugin_Matter/
 │       ├── layer_panel.rs              Layer row rendering
 │       └── color_panel.rs              Foreground and background colour pickers
 └── examples/
-    └── standalone.rs                   Runs the editor without the engine
+    └── matter_editor_standalone.rs  Runs the editor without the engine
 ```
 
 ---
@@ -154,7 +154,7 @@ The WGPU renderer composites all visible layers each frame. Live tile data from 
 
 ```bash
 cd Plugin_Matter
-cargo run --example standalone
+cargo run --example matter_editor_standalone
 ```
 
 The standalone runner loads brushes from `./brushes/` (the project directory). Built-in brushes are always available even if that directory is absent.
