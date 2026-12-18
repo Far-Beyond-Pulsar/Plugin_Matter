@@ -438,4 +438,53 @@ mod tests {
             bumps(doc, |d| d.history.redo().unwrap());
         }
     }
+
+    #[test]
+    fn undo_leaves_what_others_changed() {
+        let mut t = TestDoc::new();
+        let background = t.doc.active_layer.clone().unwrap();
+        let top = t.doc.add_raster_layer("Top".to_string());
+        let pif = t.doc.pif.clone();
+        let ids = || -> Vec<String> {
+            pif.read()
+                .manifest()
+                .layers
+                .iter()
+                .map(|l| l.id().to_string())
+                .collect()
+        };
+        let set_opacity = |value: f32| {
+            for layer in &mut pif.write().manifest_mut().layers {
+                if let Layer::Raster { id, opacity, .. } = layer {
+                    if *id == background {
+                        *opacity = value;
+                    }
+                }
+            }
+        };
+        let read_opacity = || {
+            pif.read()
+                .manifest()
+                .layers
+                .iter()
+                .find_map(|layer| match layer {
+                    Layer::Raster { id, opacity, .. } if *id == background => Some(*opacity),
+                    _ => None,
+                })
+        };
+
+        // Their later value stays.
+        let edit = SetLayerOpacityCommand::new(pif.clone(), background.clone(), 0.5);
+        t.doc.history.execute(Box::new(edit)).unwrap();
+        set_opacity(0.25);
+        t.doc.history.undo().unwrap();
+        assert_eq!(read_opacity(), Some(0.25));
+
+        // A move is undone by the layer, not by its old index.
+        let edit = ReorderLayersCommand::new(pif.clone(), 1, 0);
+        t.doc.history.execute(Box::new(edit)).unwrap();
+        let theirs = t.doc.add_raster_layer("Theirs".to_string());
+        t.doc.history.undo().unwrap();
+        assert_eq!(ids(), vec![background.clone(), top, theirs]);
+    }
 }

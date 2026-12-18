@@ -9,6 +9,7 @@ mod canvas;
 mod panel;
 mod panels;
 mod plugin;
+mod sharing;
 pub mod state;
 mod ui;
 

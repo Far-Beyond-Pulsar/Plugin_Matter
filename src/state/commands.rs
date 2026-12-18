@@ -8,6 +8,19 @@ use super::history::{Command, CommandError, CommandResult};
 use pulsar_image_format::model::Layer;
 use std::collections::HashMap;
 
+// Others may edit the same layers, so an undo puts back only what its command
+// changed and that is still as the command left it.
+
+fn layer_id(layer: &Layer) -> &str {
+    match layer {
+        Layer::Raster { id, .. } | Layer::Vector { id, .. } => id,
+    }
+}
+
+fn position(layers: &[Layer], id: &str) -> Option<usize> {
+    layers.iter().position(|layer| layer_id(layer) == id)
+}
+
 /// Paint stroke command — stores full before/after tile snapshots so the
 /// stroke can be undone/redone without re-rasterizing.
 pub struct PaintStrokeCommand {
@@ -171,7 +184,11 @@ impl Command for DeleteLayerCommand {
     fn undo(&mut self) -> CommandResult<()> {
         if let (Some(layer), Some(index)) = (self.layer_backup.take(), self.layer_index) {
             let mut pif = self.pif.write();
-            pif.manifest_mut().layers.insert(index, layer);
+            let layers = &mut pif.manifest_mut().layers;
+            if position(layers, &self.layer_id).is_none() {
+                let index = index.min(layers.len());
+                layers.insert(index, layer);
+            }
             Ok(())
         } else {
             Err(CommandError::UndoFailed("No backup layer".to_string()))
@@ -187,11 +204,17 @@ impl Command for DeleteLayerCommand {
 pub struct ToggleLayerVisibilityCommand {
     pif: SharedPif,
     layer_id: String,
+    /// What the last toggle set.
+    set: Option<bool>,
 }
 
 impl ToggleLayerVisibilityCommand {
     pub fn new(pif: SharedPif, layer_id: String) -> Self {
-        Self { pif, layer_id }
+        Self {
+            pif,
+            layer_id,
+            set: None,
+        }
     }
 }
 
@@ -213,6 +236,7 @@ impl Command for ToggleLayerVisibilityCommand {
                 Layer::Raster { id, visible, .. } | Layer::Vector { id, visible, .. } => {
                     if id == &self.layer_id {
                         *visible = !*visible;
+                        self.set = Some(*visible);
                         return Ok(());
                     }
                 }
@@ -223,8 +247,17 @@ impl Command for ToggleLayerVisibilityCommand {
     }
 
     fn undo(&mut self) -> CommandResult<()> {
-        // Toggle is its own inverse
-        self.execute()
+        let mut pif = self.pif.write();
+        for layer in &mut pif.manifest_mut().layers {
+            match layer {
+                Layer::Raster { id, visible, .. } | Layer::Vector { id, visible, .. } => {
+                    if id == &self.layer_id && self.set == Some(*visible) {
+                        *visible = !*visible;
+                    }
+                }
+            }
+        }
+        Ok(())
     }
 
     fn description(&self) -> &str {
@@ -289,7 +322,9 @@ impl Command for SetLayerOpacityCommand {
                 match layer {
                     Layer::Raster { id, opacity, .. } | Layer::Vector { id, opacity, .. } => {
                         if id == &self.layer_id {
-                            *opacity = old;
+                            if *opacity == self.new_opacity {
+                                *opacity = old;
+                            }
                             return Ok(());
                         }
                     }
@@ -312,6 +347,8 @@ pub struct ReorderLayersCommand {
     pif: SharedPif,
     from_index: usize,
     to_index: usize,
+    /// The moved layer and what it followed before and after the move.
+    moved: Option<(String, Option<String>, Option<String>)>,
 }
 
 impl ReorderLayersCommand {
@@ -320,6 +357,7 @@ impl ReorderLayersCommand {
             pif,
             from_index: from,
             to_index: to,
+            moved: None,
         }
     }
 }
@@ -344,17 +382,41 @@ impl Command for ReorderLayersCommand {
             ));
         }
 
+        let before = |layers: &[Layer], at: usize| {
+            at.checked_sub(1)
+                .map(|i| layer_id(&layers[i]).to_string())
+        };
+        let old = before(layers, self.from_index);
         let layer = layers.remove(self.from_index);
+        let id = layer_id(&layer).to_string();
         layers.insert(self.to_index, layer);
+        self.moved = Some((id, old, before(layers, self.to_index)));
         Ok(())
     }
 
     fn undo(&mut self) -> CommandResult<()> {
-        // Swap indices and execute
-        std::mem::swap(&mut self.from_index, &mut self.to_index);
-        let result = self.execute();
-        std::mem::swap(&mut self.from_index, &mut self.to_index);
-        result
+        let Some((id, old, new)) = self.moved.clone() else {
+            return Err(CommandError::UndoFailed("Nothing was moved".to_string()));
+        };
+        let mut pif = self.pif.write();
+        let layers = &mut pif.manifest_mut().layers;
+        let Some(at) = position(layers, &id) else {
+            return Ok(());
+        };
+        // Someone else has moved it since: their place stands.
+        let follows = at.checked_sub(1).map(|i| layer_id(&layers[i]));
+        if follows != new.as_deref() {
+            return Ok(());
+        }
+        let layer = layers.remove(at);
+        let back = match &old {
+            None => 0,
+            Some(old) => {
+                position(layers, old).map_or(self.from_index.min(layers.len()), |i| i + 1)
+            }
+        };
+        layers.insert(back, layer);
+        Ok(())
     }
 
     fn description(&self) -> &str {

@@ -137,6 +137,7 @@ impl BuiltinEditorProvider for MatterEditorBuiltinProvider {
                 bg,
                 brush_dropdown,
                 brush_registry.clone(),
+                window,
                 cx,
             )
         });

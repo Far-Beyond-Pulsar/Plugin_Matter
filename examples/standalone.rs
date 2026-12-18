@@ -88,6 +88,7 @@ fn main() {
                         bg,
                         brush_dropdown,
                         brush_registry.clone(),
+                        window,
                         cx,
                     )
                 });

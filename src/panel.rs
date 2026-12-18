@@ -20,13 +20,17 @@ use crate::ui::toolbar::render_toolbar;
 pub struct MatterEditorPanel {
     focus_handle: FocusHandle,
     pub document: Arc<RwLock<Document>>,
-    canvas: Entity<CanvasViewport>,
+    pub(crate) canvas: Entity<CanvasViewport>,
     fg_picker: Entity<ColorPickerState>,
     bg_picker: Entity<ColorPickerState>,
     brush_dropdown: Entity<DropdownState<Vec<BrushDropdownItem>>>,
     brush_size: Entity<SliderState>,
     _brush_registry: Arc<BrushRegistry>,
     _subs: Vec<Subscription>,
+    /// Live sharing of the layers with others in the session.
+    _share: ui::collab::ModelShare,
+    /// Redraws when tiles written elsewhere arrive.
+    _tile_events: Task<()>,
 }
 
 impl MatterEditorPanel {
@@ -42,6 +46,7 @@ impl MatterEditorPanel {
         bg_picker: Entity<ColorPickerState>,
         brush_dropdown: Entity<DropdownState<Vec<BrushDropdownItem>>>,
         brush_registry: Arc<BrushRegistry>,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
         let doc_arc = Arc::new(RwLock::new(document));
@@ -49,6 +54,20 @@ impl MatterEditorPanel {
         let canvas = cx.new(|cx| CanvasViewport::new(doc_arc.clone(), brush_registry.clone(), cx));
 
         let mut subs = Vec::new();
+
+        // Every edit notifies the canvas; the panel follows it, which also publishes the change.
+        subs.push(cx.observe(&canvas, |_, _, cx| cx.notify()));
+
+        let share = ui::collab::share_model(crate::sharing::SHARED_FIELDS, window, cx);
+        let mut events = engine_fs::subscribe();
+        let tile_events = cx.spawn(async move |this, cx| loop {
+            // The bus outlives everyone, so an error means events were missed.
+            let event = events.recv().await.ok();
+            let alive = this.update(cx, |this: &mut Self, cx| this.on_tiles_changed(event.as_ref(), cx));
+            if alive.is_err() {
+                break;
+            }
+        });
 
         // Foreground colour picker → tool state
         {
@@ -119,6 +138,8 @@ impl MatterEditorPanel {
             brush_size,
             _brush_registry: brush_registry,
             _subs: subs,
+            _share: share,
+            _tile_events: tile_events,
         }
     }
 }
@@ -147,6 +168,23 @@ impl MatterEditorPanel {
         if let Some(path) = doc.path() {
             doc.history.register(&service, path);
         }
+    }
+
+    /// Redraws after a file of the bundle was written by someone else; `None`
+    /// when events were missed.
+    fn on_tiles_changed(&mut self, event: Option<&engine_fs::events::FsEvent>, cx: &mut Context<Self>) {
+        {
+            let doc = self.document.read();
+            let Some(bundle) = doc.path() else { return };
+            if event.is_some_and(|e| {
+                e.source != engine_fs::events::FsEventSource::Remote || !e.path.starts_with(bundle)
+            }) {
+                return;
+            }
+            // Dropping the write guard moves the revision the canvas draws from.
+            drop(doc.pif.write());
+        }
+        self.canvas.update(cx, |_, cx| cx.notify());
     }
 
     fn undo(&mut self, cx: &mut Context<Self>) {
