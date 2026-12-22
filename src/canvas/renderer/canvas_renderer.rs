@@ -118,6 +118,9 @@ impl CanvasRenderer {
         document: &Document,
         revision: u64,
         live_tiles: Option<&HashMap<(String, u32, u32), Vec<u8>>>,
+        // Tiles already read, for filling new textures without reading the
+        // document on this thread.
+        read: Option<&HashMap<(String, u32, u32), Vec<u8>>>,
     ) {
         if self.state.is_none() {
             self.state = Some(Self::create_gpu_state(device, format));
@@ -155,7 +158,7 @@ impl CanvasRenderer {
         queue.write_buffer(&state.tile_uniform_buf, 0, as_bytes(&tile_u));
 
         // ── Sync layer textures (PIF data + live stroke overlay) ──────────
-        Self::sync_layers(state, device, queue, document, revision, live_tiles);
+        Self::sync_layers(state, device, queue, document, revision, live_tiles, read);
 
         // ── Build render pass ──────────────────────────────────────────────
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
@@ -275,6 +278,7 @@ impl CanvasRenderer {
         document: &Document,
         revision: u64,
         live_tiles: Option<&HashMap<(String, u32, u32), Vec<u8>>>,
+        read: Option<&HashMap<(String, u32, u32), Vec<u8>>>,
     ) {
         let (canvas_w, canvas_h) = document.dimensions();
         let layers = document.layers();
@@ -368,7 +372,10 @@ impl CanvasRenderer {
                         match live_tiles.and_then(|l| l.get(&(id.clone(), tx, ty))) {
                             Some(d) => Some(d.clone()),
                             None if live_only => continue,
-                            None => document.load_tile(&id, tx, ty).ok(),
+                            None => match read {
+                                Some(read) => read.get(&(id.clone(), tx, ty)).cloned(),
+                                None => document.load_tile(&id, tx, ty).ok(),
+                            },
                         };
                     total += 1;
                     let tile_data = tile_data.filter(|d| !d.is_empty());

@@ -1,5 +1,6 @@
 //! Canvas rendering and interaction
 
+mod preload;
 pub mod renderer;
 mod viewport;
 
