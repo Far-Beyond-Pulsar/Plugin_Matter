@@ -1,0 +1,41 @@
+# Matter Editor translations - fr
+
+Matter.InitialisingCanvas: Initialisation du canevas…
+Matter.UnreadableTiles: Impossible de lire %{count} tuiles. La peinture est désactivée pour qu'elles ne soient pas écrasées.
+Matter.Layers: Calques
+Matter.AddLayer: Ajouter un calque
+Matter.Properties: Propriétés
+Matter.Color: COULEUR
+Matter.Foreground: Premier plan
+Matter.Background: Arrière-plan
+Matter.Brush: PINCEAU
+Matter.SelectBrush: Choisir un pinceau…
+Matter.Size: Taille
+Matter.Opacity: "Opacité : %{value}%"
+Matter.Undo: Annuler (Cmd+Z)
+Matter.Redo: Rétablir (Cmd+Shift+Z)
+Matter.Menu.Edit: Édition
+Matter.Menu.Undo: Annuler
+Matter.Menu.Redo: Rétablir
+Matter.Zoom100: 100 %
+Matter.Title: Éditeur Matter
+Matter.Tool.Paint: Peindre (B)
+Matter.Tool.Eraser: Gomme (E)
+Matter.Tool.Fill: Remplissage (G)
+Matter.Tool.Eyedropper: Pipette (I)
+Matter.Tool.Pan: Déplacer la vue (H)
+Matter.Command.PaintStroke: Coup de pinceau
+Matter.Command.CreateLayer: Créer un calque
+Matter.Command.DeleteLayer: Supprimer le calque
+Matter.Command.ToggleLayerVisibility: Afficher/masquer le calque
+Matter.Command.SetLayerOpacity: Définir l'opacité du calque
+Matter.Command.ReorderLayers: Réorganiser les calques
+Matter.BrushName.RoundSoft: Rond doux
+Matter.BrushName.RoundHard: Rond dur
+Matter.BrushName.SquareFlat: Carré plat
+Matter.BrushName.TextureRough: Texture rugueuse
+Matter.BrushName.BristleSoft: Poils doux
+Matter.ReadingLayersTask: Lire les calques du canevas
+Matter.ReadingTiles: Lecture des tuiles
+Matter.Error.OpenFile: "Impossible d'ouvrir le fichier PIF %{path} : %{error}"
+Matter.Error.NewDocument: "Impossible de créer le document PIF : %{error}"

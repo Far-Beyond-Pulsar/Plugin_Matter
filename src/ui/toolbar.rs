@@ -80,35 +80,35 @@ pub fn render_toolbar(
         .child(tool_button(
             document.clone(),
             IconName::EditPencil,
-            "Paint (B)",
+            t!("Matter.Tool.Paint").to_string(),
             ActiveTool::Paint,
             active_tool,
         ))
         .child(tool_button(
             document.clone(),
             IconName::Erase,
-            "Eraser (E)",
+            t!("Matter.Tool.Eraser").to_string(),
             ActiveTool::Erase,
             active_tool,
         ))
         .child(tool_button(
             document.clone(),
             IconName::Droplet,
-            "Fill (G)",
+            t!("Matter.Tool.Fill").to_string(),
             ActiveTool::Fill,
             active_tool,
         ))
         .child(tool_button(
             document.clone(),
             IconName::Eye,
-            "Eyedropper (I)",
+            t!("Matter.Tool.Eyedropper").to_string(),
             ActiveTool::Eyedropper,
             active_tool,
         ))
         .child(tool_button(
             document.clone(),
             IconName::DragHandGesture,
-            "Pan (H)",
+            t!("Matter.Tool.Pan").to_string(),
             ActiveTool::Pan,
             active_tool,
         ))
@@ -126,7 +126,7 @@ pub fn render_toolbar(
 fn tool_button(
     document: Arc<RwLock<Document>>,
     icon: IconName,
-    tooltip_text: &str,
+    tooltip_text: String,
     tool: ActiveTool,
     active_tool: ActiveTool,
 ) -> Button {

@@ -1,0 +1,41 @@
+# Matter Editor translations - zh-CN
+
+Matter.InitialisingCanvas: 正在初始化画布…
+Matter.UnreadableTiles: 有 %{count} 个图块无法读取。为避免覆盖它们，绘画已关闭。
+Matter.Layers: 图层
+Matter.AddLayer: 添加图层
+Matter.Properties: 属性
+Matter.Color: 颜色
+Matter.Foreground: 前景
+Matter.Background: 背景
+Matter.Brush: 画笔
+Matter.SelectBrush: 选择画笔…
+Matter.Size: 大小
+Matter.Opacity: 不透明度：%{value}%
+Matter.Undo: 撤销 (Cmd+Z)
+Matter.Redo: 重做 (Cmd+Shift+Z)
+Matter.Menu.Edit: 编辑
+Matter.Menu.Undo: 撤销
+Matter.Menu.Redo: 重做
+Matter.Zoom100: 100%
+Matter.Title: Matter 编辑器
+Matter.Tool.Paint: 绘画 (B)
+Matter.Tool.Eraser: 橡皮擦 (E)
+Matter.Tool.Fill: 填充 (G)
+Matter.Tool.Eyedropper: 吸管 (I)
+Matter.Tool.Pan: 平移 (H)
+Matter.Command.PaintStroke: 绘画笔触
+Matter.Command.CreateLayer: 创建图层
+Matter.Command.DeleteLayer: 删除图层
+Matter.Command.ToggleLayerVisibility: 切换图层可见性
+Matter.Command.SetLayerOpacity: 设置图层不透明度
+Matter.Command.ReorderLayers: 重新排列图层
+Matter.BrushName.RoundSoft: 圆形柔边
+Matter.BrushName.RoundHard: 圆形硬边
+Matter.BrushName.SquareFlat: 方形平刷
+Matter.BrushName.TextureRough: 粗糙纹理
+Matter.BrushName.BristleSoft: 柔软鬃毛
+Matter.ReadingLayersTask: 读取画布图层
+Matter.ReadingTiles: 正在读取图块
+Matter.Error.OpenFile: 无法打开 PIF 文件 %{path}：%{error}
+Matter.Error.NewDocument: 无法创建新的 PIF 文档：%{error}

@@ -70,8 +70,8 @@ impl Command for PaintStrokeCommand {
             .map_err(|e| CommandError::UndoFailed(e.to_string()))
     }
 
-    fn description(&self) -> &str {
-        "Paint Stroke"
+    fn description(&self) -> String {
+        rust_i18n::t!("Matter.Command.PaintStroke").to_string()
     }
 }
 
@@ -133,8 +133,8 @@ impl Command for CreateLayerCommand {
         }
     }
 
-    fn description(&self) -> &str {
-        "Create Layer"
+    fn description(&self) -> String {
+        rust_i18n::t!("Matter.Command.CreateLayer").to_string()
     }
 }
 
@@ -195,8 +195,8 @@ impl Command for DeleteLayerCommand {
         }
     }
 
-    fn description(&self) -> &str {
-        "Delete Layer"
+    fn description(&self) -> String {
+        rust_i18n::t!("Matter.Command.DeleteLayer").to_string()
     }
 }
 
@@ -260,8 +260,8 @@ impl Command for ToggleLayerVisibilityCommand {
         Ok(())
     }
 
-    fn description(&self) -> &str {
-        "Toggle Layer Visibility"
+    fn description(&self) -> String {
+        rust_i18n::t!("Matter.Command.ToggleLayerVisibility").to_string()
     }
 }
 
@@ -337,8 +337,8 @@ impl Command for SetLayerOpacityCommand {
         ))
     }
 
-    fn description(&self) -> &str {
-        "Set Layer Opacity"
+    fn description(&self) -> String {
+        rust_i18n::t!("Matter.Command.SetLayerOpacity").to_string()
     }
 }
 
@@ -383,8 +383,7 @@ impl Command for ReorderLayersCommand {
         }
 
         let before = |layers: &[Layer], at: usize| {
-            at.checked_sub(1)
-                .map(|i| layer_id(&layers[i]).to_string())
+            at.checked_sub(1).map(|i| layer_id(&layers[i]).to_string())
         };
         let old = before(layers, self.from_index);
         let layer = layers.remove(self.from_index);
@@ -411,15 +410,13 @@ impl Command for ReorderLayersCommand {
         let layer = layers.remove(at);
         let back = match &old {
             None => 0,
-            Some(old) => {
-                position(layers, old).map_or(self.from_index.min(layers.len()), |i| i + 1)
-            }
+            Some(old) => position(layers, old).map_or(self.from_index.min(layers.len()), |i| i + 1),
         };
         layers.insert(back, layer);
         Ok(())
     }
 
-    fn description(&self) -> &str {
-        "Reorder Layers"
+    fn description(&self) -> String {
+        rust_i18n::t!("Matter.Command.ReorderLayers").to_string()
     }
 }

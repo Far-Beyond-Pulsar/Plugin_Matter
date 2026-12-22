@@ -1,0 +1,41 @@
+# Matter Editor translations - ja
+
+Matter.InitialisingCanvas: キャンバスを初期化しています…
+Matter.UnreadableTiles: "%{count} 個のタイルを読み込めませんでした。上書きを防ぐため、ペイントは無効になっています。"
+Matter.Layers: レイヤー
+Matter.AddLayer: レイヤーを追加
+Matter.Properties: プロパティ
+Matter.Color: カラー
+Matter.Foreground: 前景
+Matter.Background: 背景
+Matter.Brush: ブラシ
+Matter.SelectBrush: ブラシを選択…
+Matter.Size: サイズ
+Matter.Opacity: "不透明度: %{value}%"
+Matter.Undo: 元に戻す (Cmd+Z)
+Matter.Redo: やり直し (Cmd+Shift+Z)
+Matter.Menu.Edit: 編集
+Matter.Menu.Undo: 元に戻す
+Matter.Menu.Redo: やり直し
+Matter.Zoom100: 100%
+Matter.Title: Matter エディター
+Matter.Tool.Paint: ペイント (B)
+Matter.Tool.Eraser: 消しゴム (E)
+Matter.Tool.Fill: 塗りつぶし (G)
+Matter.Tool.Eyedropper: スポイト (I)
+Matter.Tool.Pan: パン (H)
+Matter.Command.PaintStroke: ペイントストローク
+Matter.Command.CreateLayer: レイヤーの作成
+Matter.Command.DeleteLayer: レイヤーの削除
+Matter.Command.ToggleLayerVisibility: レイヤーの表示切り替え
+Matter.Command.SetLayerOpacity: レイヤーの不透明度を設定
+Matter.Command.ReorderLayers: レイヤーの並べ替え
+Matter.BrushName.RoundSoft: 丸（ソフト）
+Matter.BrushName.RoundHard: 丸（ハード）
+Matter.BrushName.SquareFlat: 四角（フラット）
+Matter.BrushName.TextureRough: ラフテクスチャ
+Matter.BrushName.BristleSoft: ソフト毛筆
+Matter.ReadingLayersTask: キャンバスのレイヤーを読み込む
+Matter.ReadingTiles: タイルを読み込み中
+Matter.Error.OpenFile: "PIF ファイル %{path} を開けませんでした: %{error}"
+Matter.Error.NewDocument: "新しい PIF ドキュメントを作成できませんでした: %{error}"
