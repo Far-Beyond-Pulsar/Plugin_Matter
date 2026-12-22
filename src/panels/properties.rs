@@ -161,7 +161,13 @@ pub fn render_properties_panel(
                     div()
                         .text_xs()
                         .text_color(theme.foreground.opacity(0.6))
-                        .child(format!("Opacity: {:.0}%", brush_opacity * 100.0)),
+                        .child(
+                            t!(
+                                "Matter.Opacity",
+                                value = format!("{:.0}", brush_opacity * 100.0)
+                            )
+                            .to_string(),
+                        ),
                 ),
         )
 }

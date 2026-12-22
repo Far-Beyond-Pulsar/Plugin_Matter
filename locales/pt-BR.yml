@@ -1,0 +1,41 @@
+# Matter Editor translations - pt-BR
+
+Matter.InitialisingCanvas: Inicializando a tela…
+Matter.UnreadableTiles: Não foi possível ler %{count} blocos. A pintura está desativada para que não sejam sobrescritos.
+Matter.Layers: Camadas
+Matter.AddLayer: Adicionar camada
+Matter.Properties: Propriedades
+Matter.Color: COR
+Matter.Foreground: Primeiro plano
+Matter.Background: Plano de fundo
+Matter.Brush: PINCEL
+Matter.SelectBrush: Selecionar pincel…
+Matter.Size: Tamanho
+Matter.Opacity: "Opacidade: %{value}%"
+Matter.Undo: Desfazer (Cmd+Z)
+Matter.Redo: Refazer (Cmd+Shift+Z)
+Matter.Menu.Edit: Editar
+Matter.Menu.Undo: Desfazer
+Matter.Menu.Redo: Refazer
+Matter.Zoom100: 100%
+Matter.Title: Editor Matter
+Matter.Tool.Paint: Pintar (B)
+Matter.Tool.Eraser: Borracha (E)
+Matter.Tool.Fill: Preencher (G)
+Matter.Tool.Eyedropper: Conta-gotas (I)
+Matter.Tool.Pan: Mover a vista (H)
+Matter.Command.PaintStroke: Pincelada
+Matter.Command.CreateLayer: Criar camada
+Matter.Command.DeleteLayer: Excluir camada
+Matter.Command.ToggleLayerVisibility: Alternar visibilidade da camada
+Matter.Command.SetLayerOpacity: Definir opacidade da camada
+Matter.Command.ReorderLayers: Reordenar camadas
+Matter.BrushName.RoundSoft: Redondo suave
+Matter.BrushName.RoundHard: Redondo duro
+Matter.BrushName.SquareFlat: Quadrado chato
+Matter.BrushName.TextureRough: Textura áspera
+Matter.BrushName.BristleSoft: Cerdas macias
+Matter.ReadingLayersTask: Ler camadas da tela
+Matter.ReadingTiles: Lendo blocos
+Matter.Error.OpenFile: "Falha ao abrir o arquivo PIF %{path}: %{error}"
+Matter.Error.NewDocument: "Falha ao criar o documento PIF: %{error}"

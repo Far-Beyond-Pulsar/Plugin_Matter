@@ -1,0 +1,41 @@
+# Matter Editor translations - de
+
+Matter.InitialisingCanvas: Leinwand wird initialisiert…
+Matter.UnreadableTiles: "%{count} Kacheln konnten nicht gelesen werden. Das Malen ist deaktiviert, damit sie nicht überschrieben werden."
+Matter.Layers: Ebenen
+Matter.AddLayer: Ebene hinzufügen
+Matter.Properties: Eigenschaften
+Matter.Color: FARBE
+Matter.Foreground: Vordergrund
+Matter.Background: Hintergrund
+Matter.Brush: PINSEL
+Matter.SelectBrush: Pinsel auswählen…
+Matter.Size: Größe
+Matter.Opacity: "Deckkraft: %{value}%"
+Matter.Undo: Rückgängig (Cmd+Z)
+Matter.Redo: Wiederholen (Cmd+Shift+Z)
+Matter.Menu.Edit: Bearbeiten
+Matter.Menu.Undo: Rückgängig
+Matter.Menu.Redo: Wiederholen
+Matter.Zoom100: 100 %
+Matter.Title: Matter-Editor
+Matter.Tool.Paint: Malen (B)
+Matter.Tool.Eraser: Radierer (E)
+Matter.Tool.Fill: Füllen (G)
+Matter.Tool.Eyedropper: Pipette (I)
+Matter.Tool.Pan: Verschieben (H)
+Matter.Command.PaintStroke: Pinselstrich
+Matter.Command.CreateLayer: Ebene erstellen
+Matter.Command.DeleteLayer: Ebene löschen
+Matter.Command.ToggleLayerVisibility: Ebenensichtbarkeit umschalten
+Matter.Command.SetLayerOpacity: Ebenendeckkraft festlegen
+Matter.Command.ReorderLayers: Ebenen neu anordnen
+Matter.BrushName.RoundSoft: Rund weich
+Matter.BrushName.RoundHard: Rund hart
+Matter.BrushName.SquareFlat: Quadrat flach
+Matter.BrushName.TextureRough: Raue Textur
+Matter.BrushName.BristleSoft: Weiche Borsten
+Matter.ReadingLayersTask: Leinwandebenen lesen
+Matter.ReadingTiles: Kacheln werden gelesen
+Matter.Error.OpenFile: "PIF-Datei %{path} konnte nicht geöffnet werden: %{error}"
+Matter.Error.NewDocument: "Neues PIF-Dokument konnte nicht erstellt werden: %{error}"

@@ -122,11 +122,26 @@ impl BrushDropdownItem {
     }
 }
 
+impl BrushDropdownItem {
+    /// The name as shown: built-in brushes are translated, others use their
+    /// own config's name.
+    fn shown_name(&self) -> String {
+        match self.id.as_str() {
+            "round_soft" => rust_i18n::t!("Matter.BrushName.RoundSoft").to_string(),
+            "round_hard" => rust_i18n::t!("Matter.BrushName.RoundHard").to_string(),
+            "square_flat" => rust_i18n::t!("Matter.BrushName.SquareFlat").to_string(),
+            "texture_rough" => rust_i18n::t!("Matter.BrushName.TextureRough").to_string(),
+            "bristle_soft" => rust_i18n::t!("Matter.BrushName.BristleSoft").to_string(),
+            _ => self.name.clone(),
+        }
+    }
+}
+
 impl DropdownItem for BrushDropdownItem {
     type Value = String;
 
     fn title(&self) -> SharedString {
-        SharedString::from(self.name.clone())
+        SharedString::from(self.shown_name())
     }
 
     /// Renders a small shape thumbnail beside the brush name.
@@ -190,7 +205,7 @@ impl DropdownItem for BrushDropdownItem {
                 .items_center()
                 .gap(px(8.0))
                 .child(thumb)
-                .child(div().child(self.name.clone()))
+                .child(div().child(self.shown_name()))
                 .into_any_element(),
         )
     }
@@ -200,7 +215,9 @@ impl DropdownItem for BrushDropdownItem {
     }
 
     fn matches(&self, query: &str) -> bool {
-        self.name.to_lowercase().contains(&query.to_lowercase())
+        self.shown_name()
+            .to_lowercase()
+            .contains(&query.to_lowercase())
     }
 }
 

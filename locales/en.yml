@@ -11,9 +11,31 @@ Matter.Background: Background
 Matter.Brush: BRUSH
 Matter.SelectBrush: Select brush…
 Matter.Size: Size
+Matter.Opacity: "Opacity: %{value}%"
 Matter.Undo: Undo (Cmd+Z)
 Matter.Redo: Redo (Cmd+Shift+Z)
 Matter.Menu.Edit: Edit
 Matter.Menu.Undo: Undo
 Matter.Menu.Redo: Redo
 Matter.Zoom100: 100%
+Matter.Title: Matter Editor
+Matter.Tool.Paint: Paint (B)
+Matter.Tool.Eraser: Eraser (E)
+Matter.Tool.Fill: Fill (G)
+Matter.Tool.Eyedropper: Eyedropper (I)
+Matter.Tool.Pan: Pan (H)
+Matter.Command.PaintStroke: Paint Stroke
+Matter.Command.CreateLayer: Create Layer
+Matter.Command.DeleteLayer: Delete Layer
+Matter.Command.ToggleLayerVisibility: Toggle Layer Visibility
+Matter.Command.SetLayerOpacity: Set Layer Opacity
+Matter.Command.ReorderLayers: Reorder Layers
+Matter.BrushName.RoundSoft: Round Soft
+Matter.BrushName.RoundHard: Round Hard
+Matter.BrushName.SquareFlat: Square Flat
+Matter.BrushName.TextureRough: Texture Rough
+Matter.BrushName.BristleSoft: Bristle Soft
+Matter.ReadingLayersTask: Read canvas layers
+Matter.ReadingTiles: Reading tiles
+Matter.Error.OpenFile: "Failed to open PIF file %{path}: %{error}"
+Matter.Error.NewDocument: "Failed to create new PIF document: %{error}"

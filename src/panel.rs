@@ -63,7 +63,9 @@ impl MatterEditorPanel {
         let tile_events = cx.spawn(async move |this, cx| loop {
             // The bus outlives everyone, so an error means events were missed.
             let event = events.recv().await.ok();
-            let alive = this.update(cx, |this: &mut Self, cx| this.on_tiles_changed(event.as_ref(), cx));
+            let alive = this.update(cx, |this: &mut Self, cx| {
+                this.on_tiles_changed(event.as_ref(), cx)
+            });
             if alive.is_err() {
                 break;
             }
@@ -150,7 +152,7 @@ impl Panel for MatterEditorPanel {
     }
 
     fn title(&self, _window: &Window, _cx: &App) -> AnyElement {
-        "Matter Editor".into_any_element()
+        rust_i18n::t!("Matter.Title").to_string().into_any_element()
     }
 
     fn tab_icon(&self, _cx: &App) -> Option<IconName> {
@@ -172,7 +174,11 @@ impl MatterEditorPanel {
 
     /// Redraws after a file of the bundle was written by someone else; `None`
     /// when events were missed.
-    fn on_tiles_changed(&mut self, event: Option<&engine_fs::events::FsEvent>, cx: &mut Context<Self>) {
+    fn on_tiles_changed(
+        &mut self,
+        event: Option<&engine_fs::events::FsEvent>,
+        cx: &mut Context<Self>,
+    ) {
         {
             let doc = self.document.read();
             let Some(bundle) = doc.path() else { return };

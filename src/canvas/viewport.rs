@@ -200,16 +200,24 @@ impl CanvasViewport {
             let doc = self.document.read();
             (doc.revision(), doc.pif_handle())
         };
-        if self.preload.as_ref().is_some_and(|p| p.revision == revision) {
+        if self
+            .preload
+            .as_ref()
+            .is_some_and(|p| p.revision == revision)
+        {
             return false;
         }
         if self.loading.as_ref().is_none_or(|l| l.0 != revision) {
             // Replacing the task drops a read of an older revision.
             self.preload = None;
             let task = cx.in_task(
-                TaskDescription::new("Read canvas layers", "matter", TaskDuration::Short),
+                TaskDescription::new(
+                    t!("Matter.ReadingLayersTask").to_string(),
+                    "matter",
+                    TaskDuration::Short,
+                ),
                 move |ctx| {
-                    ctx.set_phase("Reading tiles");
+                    ctx.set_phase(t!("Matter.ReadingTiles").to_string());
                     read_tiles(&pif)
                 },
                 move |this: &mut Self, (tiles, failed), cx| {
