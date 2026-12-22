@@ -45,9 +45,11 @@ pub mod loader;
 pub mod mask;
 pub mod registry;
 pub mod stamp;
+pub mod sweep;
 
 pub use config::{BrushConfig, BrushShape};
 pub use loader::load_pbrush;
 pub use mask::{BrushChannels, BrushMask};
 pub use registry::{BrushDropdownItem, BrushEntry, BrushRegistry};
 pub use stamp::{composite_wet_erase, composite_wet_over_base, stamp_into_wet};
+pub use sweep::{Dab, Sweep};

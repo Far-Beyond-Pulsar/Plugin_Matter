@@ -143,7 +143,7 @@ The canvas is divided into 256 × 256 pixel tiles stored as raw RGBA8 buffers in
 
 1. Looks up the selected brush in `BrushRegistry` and locks its `BrushMask` for the duration of the stroke.
 2. Snapshots every tile the stroke will touch.
-3. On each mouse sample, stamps the mask at canvas-space UV coordinates, reading the R channel as coverage and applying Porter-Duff src-over compositing into the live tile buffers.
+3. On each mouse sample, sweeps the brush from the previous pose to the current one (`brush_engine/sweep.rs`): dabs a fixed fraction of the brush apart whatever the speed, with the heading turning along the way, and only where the brush can reach the canvas. Each dab reads the R channel as coverage into the stroke's wet buffer; each touched tile is then composited once. The stroke follows the pointer outside the canvas, and ends if the button's release was lost.
 4. On mouse release, commits modified tiles to PIF and pushes a `PaintStrokeCommand` (before/after tile snapshots) onto the undo stack.
 
 The WGPU renderer composites all visible layers each frame. Live tile data from an in-progress stroke overrides committed PIF data for that frame, giving immediate visual feedback without write overhead during the stroke.

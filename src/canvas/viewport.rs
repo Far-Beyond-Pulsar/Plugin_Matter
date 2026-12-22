@@ -4,7 +4,7 @@
 
 use rust_i18n::t;
 use std::cell::RefCell;
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
@@ -16,7 +16,7 @@ use ui_common::in_task::InTask as _;
 
 use super::preload::{read_tiles, Tiles};
 use super::renderer::{CanvasRenderInput, CanvasRenderer};
-use crate::brush_engine::{stamp_into_wet, BrushMask, BrushRegistry};
+use crate::brush_engine::{stamp_into_wet, sweep, BrushMask, BrushRegistry, Dab, Sweep};
 use crate::state::{commands::PaintStrokeCommand, ActiveTool, Document};
 
 const SURFACE_FMT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8UnormSrgb;
@@ -25,10 +25,6 @@ const ZOOM_MAX: f32 = 32.0;
 const TILE_SIZE: u32 = 256;
 
 // ── Active stroke state ───────────────────────────────────────────────────────
-
-/// Number of recent positions kept for direction averaging.
-/// A longer window gives more stable rotation at the cost of a small lag.
-const DIR_WINDOW: usize = 12;
 
 struct ActiveStroke {
     color: [u8; 4],
@@ -41,14 +37,8 @@ struct ActiveStroke {
     /// Base spacing from brush config (`0..1` of brush size).
     brush_spacing: f32,
 
-    // ── Direction tracking ────────────────────────────────────────────────────
-    /// Smoothed stroke-direction unit vector (cos θ, sin θ).
-    /// Stored as a vector — not an angle — to avoid wrap-around at ±π.
-    dir_x: f32,
-    dir_y: f32,
-    /// Ring buffer of recent canvas-space positions used to compute a stable
-    /// windowed direction rather than a noisy per-sample delta.
-    pos_buffer: VecDeque<Point<f32>>,
+    /// Heading, speed and dab spacing carried between pointer samples.
+    sweep: Sweep,
 
     // ── Wet-buffer model ──────────────────────────────────────────────────────
     /// Snapshot of each tile *before* this stroke began.  Never modified.
@@ -61,19 +51,6 @@ struct ActiveStroke {
 
     /// Last canvas-space point stamped (for interpolation).
     last_pos: Option<Point<f32>>,
-    /// Smoothed speed in brush-diameters per pointer sample.
-    speed_ema: f32,
-    /// Distance since the last placed stamp (for arc-length resampling).
-    stamp_carry: f32,
-}
-
-#[derive(Clone, Copy)]
-struct StampSample {
-    pos: Point<f32>,
-    dir_x: f32,
-    dir_y: f32,
-    axis_scale: f32,
-    flow_scale: f32,
 }
 
 // ── CanvasViewport entity ─────────────────────────────────────────────────────
@@ -105,8 +82,7 @@ pub struct CanvasViewport {
     /// Persists between strokes so the first stamp of a new stroke continues
     /// in the same orientation rather than defaulting to an arbitrary angle —
     /// matches the behaviour of Photoshop, Procreate, and Clip Studio Paint.
-    last_dir_x: f32,
-    last_dir_y: f32,
+    last_dir: [f32; 2],
 
     // Raw window-space cursor position
     cursor_win: Option<Point<f32>>,
@@ -169,8 +145,7 @@ impl CanvasViewport {
             surface: None,
             pan: Point::new(32.0, 32.0),
             zoom: 1.0,
-            last_dir_x: 1.0,
-            last_dir_y: 0.0,
+            last_dir: [1.0, 0.0],
             is_panning: false,
             pan_win_start: None,
             pan_offset_at_start: Point::default(),
@@ -334,144 +309,59 @@ impl CanvasViewport {
         }
     }
 
-    fn stamp_sample(stroke: &mut ActiveStroke, sample: &StampSample, doc: &Document) {
-        let angle = sample.dir_y.atan2(sample.dir_x);
-        let radius = stroke.brush_size * 0.5;
-        let min_x = (sample.pos.x - radius).floor().max(0.0) as u32;
-        let min_y = (sample.pos.y - radius).floor().max(0.0) as u32;
-        let max_x = (sample.pos.x + radius).ceil() as u32;
-        let max_y = (sample.pos.y + radius).ceil() as u32;
+    /// Paint `dabs` into the stroke's wet tiles, then composite each touched
+    /// tile once. Nothing outside the `canvas` is touched.
+    fn stamp_dabs(stroke: &mut ActiveStroke, dabs: &[Dab], canvas: (u32, u32), doc: &Document) {
+        let size = stroke.brush_size;
+        let reach = sweep::reach(size);
+        let mut touched = HashSet::new();
 
-        let min_tx = min_x / TILE_SIZE;
-        let max_tx = max_x / TILE_SIZE;
-        let min_ty = min_y / TILE_SIZE;
-        let max_ty = max_y / TILE_SIZE;
+        for dab in dabs {
+            let max_x = dab.pos.x + reach;
+            let max_y = dab.pos.y + reach;
+            let min_x = (dab.pos.x - reach).floor().max(0.0) as u32;
+            let min_y = (dab.pos.y - reach).floor().max(0.0) as u32;
+            if max_x <= 0.0 || max_y <= 0.0 || min_x >= canvas.0 || min_y >= canvas.1 {
+                continue;
+            }
+            let max_x = (max_x.ceil() as u32).min(canvas.0 - 1);
+            let max_y = (max_y.ceil() as u32).min(canvas.1 - 1);
 
-        for ty in min_ty..=max_ty {
-            for tx in min_tx..=max_tx {
-                Self::ensure_tile(
-                    &stroke.layer_id,
-                    tx,
-                    ty,
-                    doc,
-                    &mut stroke.tiles_before,
-                    &mut stroke.wet_tiles,
-                    &mut stroke.tiles_current,
-                );
-                let key = (stroke.layer_id.clone(), tx, ty);
-
-                let wet = stroke.wet_tiles.get_mut(&key);
-                if let Some(wet) = wet {
-                    stamp_into_wet(
-                        wet,
-                        &stroke.brush_mask,
-                        sample.pos,
-                        stroke.brush_size,
-                        (stroke.brush_size * sample.axis_scale).max(1.0),
-                        angle,
-                        (stroke.brush_opacity * sample.flow_scale).clamp(0.01, 1.0),
-                        stroke.brush_opacity,
-                        stroke.color,
-                        tx * TILE_SIZE,
-                        ty * TILE_SIZE,
+            for ty in min_y / TILE_SIZE..=max_y / TILE_SIZE {
+                for tx in min_x / TILE_SIZE..=max_x / TILE_SIZE {
+                    Self::ensure_tile(
+                        &stroke.layer_id,
+                        tx,
+                        ty,
+                        doc,
+                        &mut stroke.tiles_before,
+                        &mut stroke.wet_tiles,
+                        &mut stroke.tiles_current,
                     );
+                    let key = (stroke.layer_id.clone(), tx, ty);
+                    if let Some(wet) = stroke.wet_tiles.get_mut(&key) {
+                        stamp_into_wet(
+                            wet,
+                            &stroke.brush_mask,
+                            dab.pos,
+                            size,
+                            size.max(1.0),
+                            dab.angle,
+                            stroke.brush_opacity.clamp(0.01, 1.0),
+                            stroke.brush_opacity,
+                            stroke.color,
+                            tx * TILE_SIZE,
+                            ty * TILE_SIZE,
+                        );
+                    }
+                    touched.insert(key);
                 }
-                Self::recomposite_tile(stroke, &key);
             }
         }
-    }
 
-    /// Interpolate stamps from `from` to `to`, updating the windowed direction.
-    ///
-    /// Direction is derived from a **sliding window** of the last [`DIR_WINDOW`]
-    /// positions (oldest→newest trend), then lightly smoothed with a low-α EMA.
-    /// This is far more stable than per-sample deltas — it matches the approach
-    /// used internally by Photoshop's brush engine.
-    fn stamp_segment(stroke: &mut ActiveStroke, from: Point<f32>, to: Point<f32>, doc: &Document) {
-        let dx = to.x - from.x;
-        let dy = to.y - from.y;
-        let dist = (dx * dx + dy * dy).sqrt();
-        if dist < 0.01 {
-            return;
+        for key in &touched {
+            Self::recomposite_tile(stroke, key);
         }
-        let seg_nx = dx / dist;
-        let seg_ny = dy / dist;
-
-        // Add the new position to the ring buffer.
-        if stroke.pos_buffer.len() >= DIR_WINDOW {
-            stroke.pos_buffer.pop_front();
-        }
-        stroke.pos_buffer.push_back(to);
-
-        // Compute direction from the oldest to the newest sample in the window.
-        // Using the full window trend (not just the last delta) means a straight
-        // line stays straight even if individual input samples are jittery.
-        const MIN_MOVE: f32 = 1.0; // canvas pixels — below this, keep last dir
-        if stroke.pos_buffer.len() >= 2 && dist >= MIN_MOVE {
-            let oldest = *stroke.pos_buffer.front().unwrap();
-            let newest = *stroke.pos_buffer.back().unwrap();
-            let tdx = newest.x - oldest.x;
-            let tdy = newest.y - oldest.y;
-            let tlen = (tdx * tdx + tdy * tdy).sqrt();
-            if tlen > 0.1 {
-                let nx = tdx / tlen;
-                let ny = tdy / tlen;
-                // Light EMA on top of the windowed trend — keeps transitions
-                // smooth without introducing perceptible lag.
-                const ALPHA: f32 = 0.20;
-                stroke.dir_x += (nx - stroke.dir_x) * ALPHA;
-                stroke.dir_y += (ny - stroke.dir_y) * ALPHA;
-            }
-        }
-        let dir_len = (stroke.dir_x * stroke.dir_x + stroke.dir_y * stroke.dir_y).sqrt();
-        if dir_len > 0.0001 {
-            stroke.dir_x /= dir_len;
-            stroke.dir_y /= dir_len;
-        } else {
-            stroke.dir_x = seg_nx;
-            stroke.dir_y = seg_ny;
-        }
-
-        // Speed in brush diameters per input sample.  We adapt spacing, flow,
-        // and motion-axis footprint to keep fast strokes responsive and clean.
-        let speed = if stroke.brush_size > 1.0 {
-            dist / stroke.brush_size
-        } else {
-            dist
-        };
-        const SPEED_ALPHA: f32 = 0.35;
-        stroke.speed_ema += (speed - stroke.speed_ema) * SPEED_ALPHA;
-        let speed = stroke.speed_ema.max(0.0);
-
-        let spacing_boost = (1.0 + speed * 1.10).clamp(1.0, 2.6);
-        let raw_step = stroke.brush_size * stroke.brush_spacing * spacing_boost;
-        let min_step = (stroke.brush_size * 0.15).max(0.25);
-        let max_step = (stroke.brush_size * 0.70).max(min_step);
-        let step = raw_step.clamp(min_step, max_step);
-
-        let large_brush_factor = ((stroke.brush_size - 24.0) / 96.0).clamp(0.0, 1.0);
-        let axis_scale = (1.0 - speed * large_brush_factor * 0.55).clamp(0.45, 1.0);
-        let flow_scale = (1.0 / (1.0 + speed * 0.8)).clamp(0.35, 1.0);
-
-        let carry = stroke.stamp_carry.min((step - 0.001).max(0.0));
-        let mut offset = if carry <= 0.0 { step } else { step - carry };
-        while offset <= dist {
-            let pt = Point::new(from.x + seg_nx * offset, from.y + seg_ny * offset);
-            let sample = StampSample {
-                pos: pt,
-                dir_x: stroke.dir_x,
-                dir_y: stroke.dir_y,
-                axis_scale,
-                flow_scale,
-            };
-            Self::stamp_sample(stroke, &sample, doc);
-            offset += step;
-        }
-        stroke.stamp_carry = if step > 0.0 {
-            (carry + dist) % step
-        } else {
-            0.0
-        };
     }
 
     /// Begin a paint stroke from a canvas-space position.
@@ -507,24 +397,14 @@ impl CanvasViewport {
             brush_spacing,
             // Inherit last stroke's direction — first stamp of a new stroke
             // stays oriented correctly rather than snapping to a fixed default.
-            dir_x: self.last_dir_x,
-            dir_y: self.last_dir_y,
-            pos_buffer: VecDeque::with_capacity(DIR_WINDOW),
+            sweep: Sweep::new(self.last_dir),
             tiles_before: HashMap::new(),
             wet_tiles: HashMap::new(),
             tiles_current: HashMap::new(),
             last_pos: Some(canvas_pos),
-            speed_ema: 0.0,
-            stamp_carry: 0.0,
         };
-        let seed = StampSample {
-            pos: canvas_pos,
-            dir_x: stroke.dir_x,
-            dir_y: stroke.dir_y,
-            axis_scale: 1.0,
-            flow_scale: 1.0,
-        };
-        Self::stamp_sample(&mut stroke, &seed, &doc);
+        let seed = stroke.sweep.seed(canvas_pos);
+        Self::stamp_dabs(&mut stroke, &[seed], doc.dimensions(), &doc);
         self.active_stroke = Some(stroke);
         self.stroke_rev += 1;
     }
@@ -535,12 +415,20 @@ impl CanvasViewport {
         if let Some(stroke) = &mut self.active_stroke {
             let from = stroke.last_pos.unwrap_or(canvas_pos);
             let smooth_alpha =
-                (0.20 + (stroke.speed_ema * 0.25).clamp(0.0, 0.40)).clamp(0.20, 0.60);
+                (0.20 + (stroke.sweep.speed() * 0.25).clamp(0.0, 0.40)).clamp(0.20, 0.60);
             let smooth_pos = Point::new(
                 from.x + (canvas_pos.x - from.x) * smooth_alpha,
                 from.y + (canvas_pos.y - from.y) * smooth_alpha,
             );
-            Self::stamp_segment(stroke, from, smooth_pos, &doc);
+            let canvas = doc.dimensions();
+            let dabs = stroke.sweep.segment(
+                from,
+                smooth_pos,
+                stroke.brush_size,
+                stroke.brush_spacing,
+                [canvas.0 as f32, canvas.1 as f32],
+            );
+            Self::stamp_dabs(stroke, &dabs, canvas, &doc);
             stroke.last_pos = Some(smooth_pos);
             self.stroke_rev += 1;
         }
@@ -555,8 +443,7 @@ impl CanvasViewport {
 
         // Persist the stroke's final direction so the next stroke starts
         // oriented the same way (matches professional app behaviour).
-        self.last_dir_x = stroke.dir_x;
-        self.last_dir_y = stroke.dir_y;
+        self.last_dir = stroke.sweep.direction();
 
         if stroke.tiles_current.is_empty() {
             return;
@@ -576,6 +463,34 @@ impl CanvasViewport {
         doc.history.push_executed(Box::new(cmd));
     }
 
+    // ── Stroke input ──────────────────────────────────────────────────────────
+
+    /// The pointer moved while a stroke is active.
+    fn drag_stroke(&mut self, ev: &MouseMoveEvent, cx: &mut Context<Self>) {
+        if self.active_stroke.is_none() {
+            return;
+        }
+        // The release never arrived. Painting from here to wherever the pointer
+        // turns up next would smear across the canvas.
+        if ev.pressed_button.is_none() {
+            self.finish_stroke();
+        } else if !self.is_panning && !self.is_mid_panning {
+            let local = self.to_local(Self::win_f32(ev.position));
+            let canvas_pos = self.canvas_of_local(local);
+            self.continue_stroke(canvas_pos);
+        }
+        cx.notify();
+    }
+
+    fn end_stroke(&mut self, cx: &mut Context<Self>) {
+        if self.active_stroke.is_some() {
+            // Commits to PIF and pushes history: the toolbar's undo state
+            // changes, so rebuild.
+            self.finish_stroke();
+            cx.notify();
+        }
+    }
+
     // ── Cursor overlay ────────────────────────────────────────────────────────
 
     fn render_cursor_overlay(&self, cx: &Context<Self>) -> impl IntoElement {
@@ -589,6 +504,7 @@ impl CanvasViewport {
         let painting = self.active_stroke.is_some();
         let theme = cx.theme().clone();
         let view_id = cx.entity_id();
+        let view = cx.entity();
 
         gpui::canvas(
             |_bounds, _win, _cx| {},
@@ -598,6 +514,25 @@ impl CanvasViewport {
                 let sw = f32::from(bounds.size.width);
                 let sh = f32::from(bounds.size.height);
                 *origin_rc.borrow_mut() = Point::new(ox, oy);
+                // Window-wide, not element listeners: a stroke that leaves the
+                // canvas keeps its true path, instead of jumping from where it
+                // left to where it came back.
+                window.on_mouse_event({
+                    let view = view.clone();
+                    move |ev: &MouseMoveEvent, phase, _, cx| {
+                        if phase == DispatchPhase::Bubble {
+                            view.update(cx, |this, cx| this.drag_stroke(ev, cx));
+                        }
+                    }
+                });
+                window.on_mouse_event({
+                    let view = view.clone();
+                    move |ev: &MouseUpEvent, phase, _, cx| {
+                        if phase == DispatchPhase::Bubble && ev.button == MouseButton::Left {
+                            view.update(cx, |this, cx| this.end_stroke(cx));
+                        }
+                    }
+                });
                 // The surface frame was drawn with last frame's size; redraw
                 // next frame at the size layout just settled on.
                 if std::mem::replace(&mut *size_rc.borrow_mut(), [sw, sh]) != [sw, sh] {
@@ -864,18 +799,12 @@ impl Render for CanvasViewport {
             )
             .on_mouse_up(
                 MouseButton::Left,
-                cx.listener(|this, _ev: &MouseUpEvent, _win, cx| {
-                    if this.active_stroke.is_some() {
-                        // Commits to PIF and pushes history: the toolbar's undo
-                        // state changes, so rebuild.
-                        this.finish_stroke();
-                        cx.notify();
-                    }
+                cx.listener(|this, _ev: &MouseUpEvent, _win, _cx| {
                     this.is_panning = false;
                     this.pan_win_start = None;
                 }),
             )
-            // Mouse move: cursor tracking + panning + stroke continuation
+            // Mouse move: cursor tracking + panning
             .on_mouse_move(cx.listener(|this, ev: &MouseMoveEvent, _win, cx| {
                 let w = Self::win_f32(ev.position);
                 this.cursor_win = Some(w);
@@ -890,10 +819,6 @@ impl Render for CanvasViewport {
                         this.pan.x = this.mid_offset_at_start.x + (w.x - start.x);
                         this.pan.y = this.mid_offset_at_start.y + (w.y - start.y);
                     }
-                } else if this.active_stroke.is_some() {
-                    let local = this.to_local(w);
-                    let canvas_pos = this.canvas_of_local(local);
-                    this.continue_stroke(canvas_pos);
                 }
 
                 cx.notify();
