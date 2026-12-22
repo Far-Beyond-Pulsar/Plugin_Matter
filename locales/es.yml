@@ -1,0 +1,41 @@
+# Matter Editor translations - es
+
+Matter.InitialisingCanvas: Inicializando el lienzo…
+Matter.UnreadableTiles: No se pudieron leer %{count} mosaicos. La pintura está desactivada para que no se sobrescriban.
+Matter.Layers: Capas
+Matter.AddLayer: Añadir capa
+Matter.Properties: Propiedades
+Matter.Color: COLOR
+Matter.Foreground: Primer plano
+Matter.Background: Fondo
+Matter.Brush: PINCEL
+Matter.SelectBrush: Seleccionar pincel…
+Matter.Size: Tamaño
+Matter.Opacity: "Opacidad: %{value}%"
+Matter.Undo: Deshacer (Cmd+Z)
+Matter.Redo: Rehacer (Cmd+Shift+Z)
+Matter.Menu.Edit: Editar
+Matter.Menu.Undo: Deshacer
+Matter.Menu.Redo: Rehacer
+Matter.Zoom100: 100 %
+Matter.Title: Editor Matter
+Matter.Tool.Paint: Pintar (B)
+Matter.Tool.Eraser: Borrador (E)
+Matter.Tool.Fill: Rellenar (G)
+Matter.Tool.Eyedropper: Cuentagotas (I)
+Matter.Tool.Pan: Desplazar (H)
+Matter.Command.PaintStroke: Trazo de pintura
+Matter.Command.CreateLayer: Crear capa
+Matter.Command.DeleteLayer: Eliminar capa
+Matter.Command.ToggleLayerVisibility: Alternar visibilidad de capa
+Matter.Command.SetLayerOpacity: Cambiar opacidad de capa
+Matter.Command.ReorderLayers: Reordenar capas
+Matter.BrushName.RoundSoft: Redondo suave
+Matter.BrushName.RoundHard: Redondo duro
+Matter.BrushName.SquareFlat: Cuadrado plano
+Matter.BrushName.TextureRough: Textura áspera
+Matter.BrushName.BristleSoft: Cerdas suaves
+Matter.ReadingLayersTask: Leer capas del lienzo
+Matter.ReadingTiles: Leyendo mosaicos
+Matter.Error.OpenFile: "No se pudo abrir el archivo PIF %{path}: %{error}"
+Matter.Error.NewDocument: "No se pudo crear el documento PIF: %{error}"

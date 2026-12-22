@@ -34,7 +34,7 @@ pub trait Command: Send + Sync + fmt::Debug {
     }
 
     /// Get a human-readable description of this command
-    fn description(&self) -> &str;
+    fn description(&self) -> String;
 }
 
 /// One history entry: a command already applied to the document.
@@ -43,7 +43,7 @@ pub struct MatterEdit(Box<dyn Command>);
 
 impl plugin_editor_api::UndoEntry for MatterEdit {
     fn label(&self) -> String {
-        self.0.description().to_string()
+        self.0.description()
     }
 }
 
@@ -199,8 +199,8 @@ mod tests {
             Ok(())
         }
 
-        fn description(&self) -> &str {
-            "Test Command"
+        fn description(&self) -> String {
+            "Test Command".to_string()
         }
     }
 

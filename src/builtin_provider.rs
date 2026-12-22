@@ -64,7 +64,7 @@ impl BuiltinEditorProvider for MatterEditorBuiltinProvider {
     fn editors(&self) -> Vec<EditorMetadata> {
         vec![EditorMetadata {
             id: EditorId::new("matter-editor"),
-            display_name: "Matter Editor".into(),
+            display_name: rust_i18n::t!("Matter.Title").to_string(),
             supported_file_types: vec![FileTypeId::new("pif")],
         }]
     }
@@ -87,11 +87,17 @@ impl BuiltinEditorProvider for MatterEditorBuiltinProvider {
 
         let document = if engine_fs::virtual_fs::exists(&file_path).unwrap_or(false) {
             Document::open(file_path.clone()).map_err(|e| PluginError::Other {
-                message: format!("Failed to open PIF file {:?}: {}", file_path, e),
+                message: rust_i18n::t!(
+                    "Matter.Error.OpenFile",
+                    path = format!("{:?}", file_path),
+                    error = e.to_string()
+                )
+                .to_string(),
             })?
         } else {
             Document::new(1024, 1024).map_err(|e| PluginError::Other {
-                message: format!("Failed to create new PIF document: {}", e),
+                message: rust_i18n::t!("Matter.Error.NewDocument", error = e.to_string())
+                    .to_string(),
             })?
         };
 
