@@ -1,6 +1,7 @@
 # Matter Editor translations - en
 
 Matter.InitialisingCanvas: Initialising canvas…
+Matter.UnreadableTiles: "%{count} tiles could not be read. Painting is off so they are not overwritten."
 Matter.Layers: Layers
 Matter.AddLayer: Add Layer
 Matter.Properties: Properties

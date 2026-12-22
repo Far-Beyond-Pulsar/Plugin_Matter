@@ -8,10 +8,13 @@ use std::collections::{HashMap, VecDeque};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
+use editor_task_queue::{TaskDescription, TaskDuration};
 use gpui::*;
 use parking_lot::RwLock;
 use ui::ActiveTheme;
+use ui_common::in_task::InTask as _;
 
+use super::preload::{read_tiles, Tiles};
 use super::renderer::{CanvasRenderInput, CanvasRenderer};
 use crate::brush_engine::{stamp_into_wet, BrushMask, BrushRegistry};
 use crate::state::{commands::PaintStrokeCommand, ActiveTool, Document};
@@ -119,6 +122,22 @@ pub struct CanvasViewport {
     /// Inputs of the last frame drawn into the surface; the GPU pass is
     /// skipped while they are unchanged.
     last_frame: Option<FrameKey>,
+
+    /// Whether the renderer's layer textures have been filled. Painting waits
+    /// for it.
+    filled: bool,
+    /// Layer tiles read off the UI thread, until the textures take them.
+    preload: Option<Preload>,
+    /// The read under way, and the document revision it reads.
+    loading: Option<(u64, Task<()>)>,
+    /// Tiles that could not be read. Painting stays off while there are any,
+    /// so nothing is written over them.
+    unreadable: usize,
+}
+
+struct Preload {
+    revision: u64,
+    tiles: Tiles,
 }
 
 /// Everything the surface contents depend on. The document part is its
@@ -164,7 +183,44 @@ impl CanvasViewport {
             element_size: Rc::new(RefCell::new([0.0, 0.0])),
             stroke_rev: 0,
             last_frame: None,
+            filled: false,
+            preload: None,
+            loading: None,
+            unreadable: 0,
         }
+    }
+
+    /// Read the layers in a task before the textures are first filled.
+    /// Returns whether the renderer has to wait for it.
+    fn read_layers(&mut self, cx: &mut Context<Self>) -> bool {
+        if self.filled {
+            return false;
+        }
+        let (revision, pif) = {
+            let doc = self.document.read();
+            (doc.revision(), doc.pif_handle())
+        };
+        if self.preload.as_ref().is_some_and(|p| p.revision == revision) {
+            return false;
+        }
+        if self.loading.as_ref().is_none_or(|l| l.0 != revision) {
+            // Replacing the task drops a read of an older revision.
+            self.preload = None;
+            let task = cx.in_task(
+                TaskDescription::new("Read canvas layers", "matter", TaskDuration::Short),
+                move |ctx| {
+                    ctx.set_phase("Reading tiles");
+                    read_tiles(&pif)
+                },
+                move |this: &mut Self, (tiles, failed), cx| {
+                    this.preload = Some(Preload { revision, tiles });
+                    this.unreadable = failed;
+                    cx.notify();
+                },
+            );
+            self.loading = Some((revision, task));
+        }
+        true
     }
 
     // ── Coordinate helpers ────────────────────────────────────────────────────
@@ -412,6 +468,9 @@ impl CanvasViewport {
 
     /// Begin a paint stroke from a canvas-space position.
     fn start_stroke(&mut self, canvas_pos: Point<f32>) {
+        if !self.filled || self.unreadable > 0 {
+            return;
+        }
         let doc = self.document.read();
         let layer_id = match doc.active_layer() {
             Some(id) => id.to_string(),
@@ -604,6 +663,9 @@ impl Render for CanvasViewport {
             tracing::warn!("[CanvasViewport] GPU device lost; rebuilding on the new device");
             self.surface = None;
             self.renderer = Arc::new(Mutex::new(CanvasRenderer::new()));
+            self.filled = false;
+            self.loading = None;
+            self.preload = None;
         }
         if self.surface.is_none() {
             match window.create_wgpu_surface(1600, 900, SURFACE_FMT) {
@@ -618,11 +680,13 @@ impl Render for CanvasViewport {
             }
         }
 
+        let waiting = self.read_layers(cx);
+
         // ── Render frame into back buffer ──────────────────────────────────
         // Only when something the frame depends on changed: this runs on every
         // rebuild of the enclosing panel (hover, pickers, sliders, ...), and an
         // unchanged frame is already on screen.
-        if let Some(ref surface) = self.surface {
+        if let Some(ref surface) = self.surface.as_ref().filter(|_| !waiting) {
             if surface.is_resize_pending() {
                 // Buffers are reallocated off-thread and nothing wakes us when
                 // they are ready, so keep checking until the new size lands.
@@ -659,6 +723,7 @@ impl Render for CanvasViewport {
                         viewport_size,
                     };
                     let live = self.active_stroke.as_ref().map(|s| &s.tiles_current);
+                    let read = self.preload.as_ref().map(|p| &p.tiles);
 
                     if let Ok(mut renderer) = self.renderer.try_lock() {
                         profiling::profile_scope!("matter: canvas render_frame");
@@ -673,10 +738,14 @@ impl Render for CanvasViewport {
                             &doc,
                             revision,
                             live,
+                            read,
                         );
                         drop(view);
                         surface.swap_buffers();
                         self.last_frame = Some(key);
+                        self.filled = true;
+                        self.preload = None;
+                        self.loading = None;
                     } else {
                         window.request_animation_frame();
                     }
@@ -685,7 +754,8 @@ impl Render for CanvasViewport {
         }
 
         // ── Build elements ─────────────────────────────────────────────────
-        let wgpu_elem: AnyElement = if let Some(ref surface) = self.surface {
+        let shown = self.surface.as_ref().filter(|_| self.filled);
+        let wgpu_elem: AnyElement = if let Some(surface) = shown {
             wgpu_surface(surface.clone())
                 .defer_resize_until_mouse_up(true)
                 .absolute()
@@ -709,6 +779,18 @@ impl Render for CanvasViewport {
         };
 
         let cursor_overlay = self.render_cursor_overlay(cx);
+        let unreadable = (self.unreadable > 0).then(|| {
+            div()
+                .absolute()
+                .top_2()
+                .left_2()
+                .px_2()
+                .py_1()
+                .bg(cx.theme().danger)
+                .text_sm()
+                .text_color(gpui::white())
+                .child(t!("Matter.UnreadableTiles", count = self.unreadable).to_string())
+        });
 
         div()
             .size_full()
@@ -828,5 +910,6 @@ impl Render for CanvasViewport {
             }))
             .child(wgpu_elem)
             .child(cursor_overlay)
+            .children(unreadable)
     }
 }
