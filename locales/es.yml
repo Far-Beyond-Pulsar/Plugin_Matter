@@ -39,3 +39,4 @@ Matter.ReadingLayersTask: Leer capas del lienzo
 Matter.ReadingTiles: Leyendo mosaicos
 Matter.Error.OpenFile: "No se pudo abrir el archivo PIF %{path}: %{error}"
 Matter.Error.NewDocument: "No se pudo crear el documento PIF: %{error}"
+"Pulsar Image Format": "Formato de imagen Pulsar"

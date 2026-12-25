@@ -39,3 +39,4 @@ Matter.ReadingLayersTask: Ler camadas da tela
 Matter.ReadingTiles: Lendo blocos
 Matter.Error.OpenFile: "Falha ao abrir o arquivo PIF %{path}: %{error}"
 Matter.Error.NewDocument: "Falha ao criar o documento PIF: %{error}"
+"Pulsar Image Format": "Formato de imagem Pulsar"

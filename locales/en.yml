@@ -39,3 +39,4 @@ Matter.ReadingLayersTask: Read canvas layers
 Matter.ReadingTiles: Reading tiles
 Matter.Error.OpenFile: "Failed to open PIF file %{path}: %{error}"
 Matter.Error.NewDocument: "Failed to create new PIF document: %{error}"
+"Pulsar Image Format": "Pulsar Image Format"
