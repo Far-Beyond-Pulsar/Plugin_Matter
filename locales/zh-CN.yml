@@ -39,3 +39,4 @@ Matter.ReadingLayersTask: 读取画布图层
 Matter.ReadingTiles: 正在读取图块
 Matter.Error.OpenFile: 无法打开 PIF 文件 %{path}：%{error}
 Matter.Error.NewDocument: 无法创建新的 PIF 文档：%{error}
+"Pulsar Image Format": "Pulsar 图像格式"

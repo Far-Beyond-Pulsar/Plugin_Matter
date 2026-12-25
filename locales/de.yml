@@ -39,3 +39,4 @@ Matter.ReadingLayersTask: Leinwandebenen lesen
 Matter.ReadingTiles: Kacheln werden gelesen
 Matter.Error.OpenFile: "PIF-Datei %{path} konnte nicht geöffnet werden: %{error}"
 Matter.Error.NewDocument: "Neues PIF-Dokument konnte nicht erstellt werden: %{error}"
+"Pulsar Image Format": "Pulsar-Bildformat"

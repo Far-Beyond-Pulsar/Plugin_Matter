@@ -39,3 +39,4 @@ Matter.ReadingLayersTask: キャンバスのレイヤーを読み込む
 Matter.ReadingTiles: タイルを読み込み中
 Matter.Error.OpenFile: "PIF ファイル %{path} を開けませんでした: %{error}"
 Matter.Error.NewDocument: "新しい PIF ドキュメントを作成できませんでした: %{error}"
+"Pulsar Image Format": "Pulsar 画像形式"
