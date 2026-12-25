@@ -16,7 +16,10 @@ pub(crate) const SHARED_FIELDS: &[&str] = &["layers/**"];
 
 impl SharedModel for MatterEditorPanel {
     fn shared_file(&self, _cx: &App) -> Option<PathBuf> {
-        self.document.read().path().map(|bundle| bundle.join("manifest.json"))
+        self.document
+            .read()
+            .path()
+            .map(|bundle| bundle.join("manifest.json"))
     }
 
     fn shared_snapshot(&self, cx: &App) -> Option<Value> {
@@ -63,9 +66,9 @@ fn stays_in_bundle(layer: &Layer) -> bool {
         return false;
     }
     match layer {
-        Layer::Raster { tiles, .. } => tiles
-            .values()
-            .all(|path| !path.contains("..") && !path.contains(':') && !path.starts_with(['/', '\\'])),
+        Layer::Raster { tiles, .. } => tiles.values().all(|path| {
+            !path.contains("..") && !path.contains(':') && !path.starts_with(['/', '\\'])
+        }),
         Layer::Vector { .. } => true,
     }
 }
