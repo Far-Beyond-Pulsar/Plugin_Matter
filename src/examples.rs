@@ -58,9 +58,12 @@ mod tests {
     /// Writes the embedded bundle to a temporary directory so the PIF
     /// library, the plugin's own loader, opens it from disk.
     fn open_bundle(bundle: &str) -> PifAssetManager {
+        // Each its own: two tests write the same bundle at the same time.
+        static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        let number = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let name = bundle.trim_start_matches("examples/");
         let root = std::env::temp_dir()
-            .join(format!("matter_examples_{}", std::process::id()))
+            .join(format!("matter_examples_{}_{number}", std::process::id()))
             .join(name);
         std::fs::create_dir_all(root.join(".raster")).unwrap();
         for file in EXAMPLES.iter().filter(|f| f.path.starts_with(bundle)) {
