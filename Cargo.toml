@@ -46,9 +46,6 @@ thiserror = { workspace = true }
 tracing = { workspace = true }
 rust-i18n.workspace = true
 
-[build-dependencies]
-rustc_version = { workspace = true }
-
 [features]
 # The plugin as a library of its own, loaded by the editor from plugins/editor:
 # cargo build -p <this package> --release --features dll
