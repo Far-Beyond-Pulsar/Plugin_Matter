@@ -17,7 +17,8 @@ Matter.Redo: やり直し (Cmd+Shift+Z)
 Matter.Menu.Edit: 編集
 Matter.Menu.Undo: 元に戻す
 Matter.Menu.Redo: やり直し
-Matter.Zoom100: 100%
+Matter.Zoom: "%{percent}%"
+Matter.ZoomReset: ズームを 100% に戻す
 Matter.Title: Matter エディター
 Matter.Tool.Paint: ペイント (B)
 Matter.Tool.Eraser: 消しゴム (E)

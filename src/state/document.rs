@@ -181,26 +181,6 @@ impl Document {
         })
     }
 
-    /// Save the document
-    pub fn save(&mut self) -> Result<()> {
-        if let Some(_path) = &self.path {
-            // PIF auto-saves on commit_changes, we just mark as clean
-            self.is_dirty = false;
-            Ok(())
-        } else {
-            Err(DocumentError::Io(std::io::Error::new(
-                std::io::ErrorKind::NotFound,
-                "No file path set, use save_as instead",
-            )))
-        }
-    }
-
-    /// Save the document to a new path
-    pub fn save_as(&mut self, path: PathBuf) -> Result<()> {
-        self.path = Some(path);
-        self.save()
-    }
-
     /// Get a clone of the PIF handle for commands
     pub fn pif_handle(&self) -> SharedPif {
         self.pif.clone()

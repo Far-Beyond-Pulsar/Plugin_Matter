@@ -17,7 +17,8 @@ Matter.Redo: 重做 (Cmd+Shift+Z)
 Matter.Menu.Edit: 编辑
 Matter.Menu.Undo: 撤销
 Matter.Menu.Redo: 重做
-Matter.Zoom100: 100%
+Matter.Zoom: "%{percent}%"
+Matter.ZoomReset: 将缩放恢复为 100%
 Matter.Title: Matter 编辑器
 Matter.Tool.Paint: 绘画 (B)
 Matter.Tool.Eraser: 橡皮擦 (E)

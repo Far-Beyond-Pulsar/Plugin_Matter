@@ -6,20 +6,23 @@ use rust_i18n::t;
 use std::sync::Arc;
 use ui::{
     button::{Button, ButtonVariants},
-    IconName, Theme,
+    IconName, Sizable, Theme,
 };
 
+use crate::canvas::CanvasViewport;
 use crate::state::{ActiveTool, Document};
 
-/// `canvas` is notified after undo/redo so it redraws (which also rebuilds
+/// `canvas_view` is notified after undo/redo so it redraws (which also rebuilds
 /// the panel around it).
 pub fn render_toolbar(
     doc: &Document,
     document: Arc<RwLock<Document>>,
-    canvas: EntityId,
+    canvas_view: &Entity<CanvasViewport>,
+    zoom: f32,
     focus: FocusHandle,
     theme: &Theme,
 ) -> impl IntoElement {
+    let canvas = canvas_view.entity_id();
     let can_undo = !doc.history.is_empty_undo();
     let can_redo = !doc.history.is_empty_redo();
     let active_tool = doc.tool_state.active_tool;
@@ -113,14 +116,20 @@ pub fn render_toolbar(
             active_tool,
         ))
         .child(separator(theme))
-        // ── Zoom label ─────────────────────────────────────────────────────
-        .child(
-            div()
-                .text_xs()
-                .text_color(theme.foreground.opacity(0.6))
-                .px_2()
-                .child(t!("Matter.Zoom100").to_string()), // TODO: bind to viewport zoom
-        )
+        // ── Zoom ───────────────────────────────────────────────────────────
+        .child({
+            let canvas_view = canvas_view.clone();
+            Button::new("zoom")
+                .ghost()
+                .xsmall()
+                .label(zoom_label(zoom))
+                .tooltip(t!("Matter.ZoomReset").to_string())
+                .on_click(move |_, _, cx| canvas_view.update(cx, |view, cx| view.reset_zoom(cx)))
+        })
+}
+
+fn zoom_label(zoom: f32) -> String {
+    t!("Matter.Zoom", percent = (zoom * 100.0).round()).to_string()
 }
 
 fn tool_button(
@@ -148,4 +157,16 @@ fn separator(theme: &Theme) -> impl IntoElement {
         .h(px(24.0))
         .bg(theme.border.opacity(0.5))
         .mx_1()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::zoom_label;
+
+    #[test]
+    fn the_zoom_is_shown_in_percent() {
+        assert_eq!(zoom_label(1.0), "100%");
+        assert_eq!(zoom_label(0.729), "73%");
+        assert_eq!(zoom_label(32.0), "3200%");
+    }
 }

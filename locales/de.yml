@@ -17,7 +17,8 @@ Matter.Redo: Wiederholen (Cmd+Shift+Z)
 Matter.Menu.Edit: Bearbeiten
 Matter.Menu.Undo: Rückgängig
 Matter.Menu.Redo: Wiederholen
-Matter.Zoom100: 100 %
+Matter.Zoom: "%{percent} %"
+Matter.ZoomReset: Zoom auf 100 % zurücksetzen
 Matter.Title: Matter-Editor
 Matter.Tool.Paint: Malen (B)
 Matter.Tool.Eraser: Radierer (E)

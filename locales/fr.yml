@@ -17,7 +17,8 @@ Matter.Redo: Rétablir (Cmd+Shift+Z)
 Matter.Menu.Edit: Édition
 Matter.Menu.Undo: Annuler
 Matter.Menu.Redo: Rétablir
-Matter.Zoom100: 100 %
+Matter.Zoom: "%{percent} %"
+Matter.ZoomReset: Remettre le zoom à 100 %
 Matter.Title: Éditeur Matter
 Matter.Tool.Paint: Peindre (B)
 Matter.Tool.Eraser: Gomme (E)

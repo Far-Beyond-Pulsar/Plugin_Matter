@@ -17,7 +17,8 @@ Matter.Redo: Refazer (Cmd+Shift+Z)
 Matter.Menu.Edit: Editar
 Matter.Menu.Undo: Desfazer
 Matter.Menu.Redo: Refazer
-Matter.Zoom100: 100%
+Matter.Zoom: "%{percent}%"
+Matter.ZoomReset: Repor o zoom a 100%
 Matter.Title: Editor Matter
 Matter.Tool.Paint: Pintar (B)
 Matter.Tool.Eraser: Borracha (E)
