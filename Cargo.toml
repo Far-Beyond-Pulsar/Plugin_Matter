@@ -25,28 +25,26 @@ editor_task_queue = { workspace = true }
 ui_common         = { workspace = true }
 
 # PIF Image Format
-pulsar_image_format = { git = "https://github.com/Far-Beyond-Pulsar/PIF-rs", rev = "01038358552251f72d9b99ece44d776931a201c3" }
+pulsar_image_format = { workspace = true }
 
 # Graphics
 wgpu = { version = "31", default-features = false, features = ["dx12", "vulkan", "wgsl", "metal"] }
 
 # Image decoding (PNG brush masks) — version pinned to match existing lock file
-image = { version = "=0.25.10", default-features = false, features = ["png"] }
+image = { workspace = true }
 
 # SVG rasterisation for brush masks — version pinned to match existing lock file
-resvg = "=0.47.0"
+resvg = { workspace = true }
 
 # Utilities
-anyhow = "1.0"
-parking_lot = "0.12"
-uuid = { version = "1.0", features = ["v4"] }
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
-thiserror = "2.0"
-tracing = "0.1"
+anyhow = { workspace = true }
+parking_lot = { workspace = true }
+uuid = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
 rust-i18n.workspace = true
-rust-i18n-macro = "=4.2.1"
-rust-i18n-support = "=4.2.1"
 
 [features]
 # The plugin as a library of its own, loaded by the editor from plugins/editor:
