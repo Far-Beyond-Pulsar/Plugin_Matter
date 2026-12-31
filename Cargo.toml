@@ -45,8 +45,6 @@ serde_json = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }
 rust-i18n.workspace = true
-rust-i18n-macro = { workspace = true }
-rust-i18n-support = { workspace = true }
 
 [build-dependencies]
 rustc_version = { workspace = true }
