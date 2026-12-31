@@ -8,13 +8,11 @@ pub mod brush_engine;
 mod canvas;
 mod panel;
 mod panels;
-mod plugin;
 mod sharing;
 pub mod state;
 mod ui;
 
 pub use panel::MatterEditorPanel;
-pub use plugin::MatterPlugin;
 
 // This plugin's descriptor (`pulsar-plugin.toml`): linking the crate installs it.
 pulsar_plugins::installed!("pulsar-plugin.toml", build);

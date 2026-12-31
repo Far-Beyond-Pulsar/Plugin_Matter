@@ -216,6 +216,7 @@ impl Render for MatterEditorPanel {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme();
         let canvas_id = self.canvas.entity_id();
+        let zoom = self.canvas.read(cx).zoom();
 
         div()
             .size_full()
@@ -232,7 +233,8 @@ impl Render for MatterEditorPanel {
                 render_toolbar(
                     &doc,
                     self.document.clone(),
-                    canvas_id,
+                    &self.canvas,
+                    zoom,
                     self.focus_handle.clone(),
                     theme,
                 )

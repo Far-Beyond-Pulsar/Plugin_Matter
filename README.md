@@ -26,7 +26,6 @@ Plugin_Matter/
 │   └── bristle_soft.pbrush/
 ├── src/
 │   ├── lib.rs
-│   ├── plugin.rs
 │   ├── panel.rs                        Main docking panel, event wiring
 │   ├── brush_engine/                   ← New brush system
 │   │   ├── mod.rs                      Public API + channel-semantics docs

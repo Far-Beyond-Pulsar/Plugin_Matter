@@ -220,6 +220,26 @@ impl CanvasViewport {
         )
     }
 
+    /// How large the canvas is shown: 1 is one logical pixel for each of its own.
+    pub fn zoom(&self) -> f32 {
+        self.zoom
+    }
+
+    /// Show the canvas in its own size, around the middle of the view.
+    pub fn reset_zoom(&mut self, cx: &mut Context<Self>) {
+        let [width, height] = *self.element_size.borrow();
+        self.zoom_around(Point::new(width / 2.0, height / 2.0), 1.0);
+        cx.notify();
+    }
+
+    /// Change the zoom so that what is at `local` stays there.
+    fn zoom_around(&mut self, local: Point<f32>, zoom: f32) {
+        let focus = self.canvas_of_local(local);
+        self.zoom = zoom.clamp(ZOOM_MIN, ZOOM_MAX);
+        self.pan.x = local.x - focus.x * self.zoom;
+        self.pan.y = local.y - focus.y * self.zoom;
+    }
+
     fn win_f32(p: Point<Pixels>) -> Point<f32> {
         Point::new(f32::from(p.x), f32::from(p.y))
     }
@@ -827,18 +847,13 @@ impl Render for CanvasViewport {
             .on_scroll_wheel(cx.listener(|this, ev: &ScrollWheelEvent, _win, cx| {
                 let w = Self::win_f32(ev.position);
                 let local = this.to_local(w);
-                let focus = this.canvas_of_local(local);
 
                 let raw: f32 = match ev.delta {
                     ScrollDelta::Pixels(p) => p.y.into(),
                     ScrollDelta::Lines(l) => l.y * 32.0,
                 };
                 let factor = if raw < 0.0 { 1.1f32 } else { 0.9f32 };
-                let new_zoom = (this.zoom * factor).clamp(ZOOM_MIN, ZOOM_MAX);
-
-                this.pan.x = local.x - focus.x * new_zoom;
-                this.pan.y = local.y - focus.y * new_zoom;
-                this.zoom = new_zoom;
+                this.zoom_around(local, this.zoom * factor);
                 cx.notify();
             }))
             .child(wgpu_elem)
