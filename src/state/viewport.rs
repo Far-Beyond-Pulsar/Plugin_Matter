@@ -39,8 +39,8 @@ impl ViewportState {
 
     /// Pan by a delta
     pub fn pan(&mut self, delta: Point<Pixels>) {
-        self.offset.x = self.offset.x + delta.x;
-        self.offset.y = self.offset.y + delta.y;
+        self.offset.x += delta.x;
+        self.offset.y += delta.y;
     }
 
     /// Convert screen coordinates to canvas coordinates
@@ -78,8 +78,8 @@ impl ViewportState {
     /// Update pan
     pub fn update_pan(&mut self, pos: Point<Pixels>) {
         if let Some(last_pos) = self.last_pan_pos {
-            self.offset.x = self.offset.x + (pos.x - last_pos.x);
-            self.offset.y = self.offset.y + (pos.y - last_pos.y);
+            self.offset.x += pos.x - last_pos.x;
+            self.offset.y += pos.y - last_pos.y;
             self.last_pan_pos = Some(pos);
         }
     }
@@ -104,7 +104,7 @@ impl ViewportState {
         let delta_y: f32 = new_canvas_pos.y.into();
         let old_y: f32 = old_canvas_pos.y.into();
 
-        self.offset.x = self.offset.x + px((delta_x - old_x) * self.zoom);
-        self.offset.y = self.offset.y + px((delta_y - old_y) * self.zoom);
+        self.offset.x += px((delta_x - old_x) * self.zoom);
+        self.offset.y += px((delta_y - old_y) * self.zoom);
     }
 }

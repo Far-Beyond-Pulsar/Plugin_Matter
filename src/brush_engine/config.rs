@@ -5,8 +5,10 @@ use serde::{Deserialize, Serialize};
 /// Coarse shape category used to render a preview thumbnail in the picker UI.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[derive(Default)]
 pub enum BrushShape {
     /// Circular footprint (round soft, round hard, etc.)
+    #[default]
     Circle,
     /// Square / rectangular footprint.
     Square,
@@ -14,12 +16,6 @@ pub enum BrushShape {
     Bristle,
     /// Anything that does not fit the above categories.
     Custom,
-}
-
-impl Default for BrushShape {
-    fn default() -> Self {
-        Self::Circle
-    }
 }
 
 /// All parameters stored in a brush bundle's `config.json`.

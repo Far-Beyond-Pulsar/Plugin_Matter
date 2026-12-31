@@ -556,15 +556,15 @@ impl CanvasViewport {
 
                 let segs = 32usize;
                 let mut b = gpui::PathBuilder::stroke(px(1.5));
-                let _ = b.move_to(point(px(wx + brush_radius), px(wy)));
+                b.move_to(point(px(wx + brush_radius), px(wy)));
                 for i in 1..=segs {
                     let t = std::f32::consts::TAU * i as f32 / segs as f32;
-                    let _ = b.line_to(point(
+                    b.line_to(point(
                         px(wx + brush_radius * t.cos()),
                         px(wy + brush_radius * t.sin()),
                     ));
                 }
-                let _ = b.close();
+                b.close();
                 if let Ok(p) = b.build() {
                     window.paint_path(p, ring);
                 }
@@ -572,8 +572,8 @@ impl CanvasViewport {
                 let ch = 4.0f32;
                 for (ax, ay, bx2, by2) in [(wx - ch, wy, wx + ch, wy), (wx, wy - ch, wx, wy + ch)] {
                     let mut line = gpui::PathBuilder::stroke(px(1.0));
-                    let _ = line.move_to(point(px(ax), px(ay)));
-                    let _ = line.line_to(point(px(bx2), px(by2)));
+                    line.move_to(point(px(ax), px(ay)));
+                    line.line_to(point(px(bx2), px(by2)));
                     if let Ok(p) = line.build() {
                         window.paint_path(p, ring);
                     }
@@ -629,7 +629,7 @@ impl Render for CanvasViewport {
         // Only when something the frame depends on changed: this runs on every
         // rebuild of the enclosing panel (hover, pickers, sliders, ...), and an
         // unchanged frame is already on screen.
-        if let Some(ref surface) = self.surface.as_ref().filter(|_| !waiting) {
+        if let Some(surface) = self.surface.as_ref().filter(|_| !waiting) {
             if surface.is_resize_pending() {
                 // Buffers are reallocated off-thread and nothing wakes us when
                 // they are ready, so keep checking until the new size lands.
