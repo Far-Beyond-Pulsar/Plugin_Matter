@@ -49,9 +49,7 @@ fn as_bytes<T: Copy>(v: &T) -> &[u8] {
 }
 
 fn slice_as_bytes<T: Copy>(v: &[T]) -> &[u8] {
-    unsafe {
-        std::slice::from_raw_parts(v.as_ptr() as *const u8, v.len() * std::mem::size_of::<T>())
-    }
+    unsafe { std::slice::from_raw_parts(v.as_ptr() as *const u8, std::mem::size_of_val(v)) }
 }
 
 // ── Per-layer GPU resources ───────────────────────────────────────────────────

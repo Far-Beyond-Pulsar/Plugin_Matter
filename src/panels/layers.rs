@@ -20,7 +20,7 @@ pub fn render_layers_panel(
     let pif = doc.pif.read();
     let manifest = pif.manifest();
     let layer_count = manifest.layers.len();
-    let layers_vec: Vec<_> = manifest.layers.iter().cloned().collect();
+    let layers_vec: Vec<_> = manifest.layers.to_vec();
     drop(pif);
     drop(doc);
 

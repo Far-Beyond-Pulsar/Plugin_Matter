@@ -11,5 +11,11 @@ impl MatterPlugin {
     }
 }
 
+impl Default for MatterPlugin {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 // For now we're not implementing the full plugin trait
 // We'll first test the panel standalone
