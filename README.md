@@ -1,10 +1,40 @@
-# Plugin Matter
+# Matter
+
+Paint textures inside Pulsar, with layers, brushes and undo.
+
+## Getting started
+
+In **Files**, right-click, choose **New** and pick **Pulsar Image Format**. Double-click the file to open it. You can also open an existing `.pif` file.
+
+## What you need
+
+Pulsar. The plugin comes with the engine and is on by default, so there is nothing to install. A project can turn it off in its `Pulsar.toml`:
+
+```toml
+[plugins]
+"pulsar.matter" = false
+```
+
+## Controls
+
+| Action | Input |
+|---|---|
+| Paint | Left-click drag |
+| Erase | Select Eraser tool, then left-click drag |
+| Pan | Right-click drag, middle-click drag, or Hand tool + left-click drag |
+| Zoom | Scroll wheel |
+| Pick colour | Eyedropper tool, left-click |
+| Change brush | Brush dropdown in Properties panel |
+| Undo | Undo button in toolbar |
+| Redo | Redo button in toolbar |
+
+## For developers
 
 A professional texture painting and material authoring plugin for Pulsar Engine. Plugin Matter provides a tile-based raster painting system built on WGPU, with full undo/redo history, a multi-layer compositor, a multi-channel brush engine, and deep integration with the PIF (Pulsar Image Format) asset pipeline.
 
 ---
 
-## Overview
+### Overview
 
 Plugin Matter embeds a self-contained texture editor into the Pulsar Engine panel system. The editor renders painting layers through a custom WGSL tile shader, composites them per-frame directly on the GPU, and records every stroke as a command-pattern operation so the full session history is undoable. The canvas uses a WgpuSurface that operates independently of the main GPUI render pass, allowing smooth HiDPI rendering at full paint resolution regardless of window scale factor.
 
@@ -12,7 +42,7 @@ The editor is laid out as three panels: a layer list on the left, the interactiv
 
 ---
 
-## Architecture
+### Architecture
 
 ```
 Plugin_Matter/
@@ -69,9 +99,9 @@ Plugin_Matter/
 
 ---
 
-## Brush System
+### Brush System
 
-### `.pbrush` Bundle Format
+#### `.pbrush` Bundle Format
 
 Every brush is a directory whose name ends in `.pbrush`. It contains exactly two files:
 
@@ -94,7 +124,7 @@ my_brush.pbrush/
 | `default_size` | float | Suggested brush size in canvas pixels |
 | `default_opacity` | float | Suggested opacity (0.0–1.0) |
 
-### RGBA Channel Semantics
+#### RGBA Channel Semantics
 
 Each pixel of the rasterised mask encodes four independent material properties:
 
@@ -109,7 +139,7 @@ Each pixel of the rasterised mask encodes four independent material properties:
 
 **For PNG brush masks** all four channels can be set independently, enabling full PBR material-layer brushes — e.g., a brush that paints high metallic values in bright regions while leaving roughness untouched in dark regions.
 
-### Built-in Brushes
+#### Built-in Brushes
 
 Five brushes are compiled into the binary via `include_bytes!` and are always available:
 
@@ -121,7 +151,7 @@ Five brushes are compiled into the binary via `include_bytes!` and are always av
 | `texture_rough` | Texture Rough | Circle | Gritty overlapping-circle texture |
 | `bristle_soft` | Bristle Soft | Bristle | Six parallel strands with tapered tips |
 
-### Adding Custom Brushes
+#### Adding Custom Brushes
 
 1. Create a directory named `<your_brush>.pbrush` inside `brushes/`.
 2. Add a `config.json` with at least `name` and `mask_file`.
@@ -130,13 +160,13 @@ Five brushes are compiled into the binary via `include_bytes!` and are always av
    - For a PBR material brush: use a PNG where R/G/B/A each encode a specific channel.
 4. Restart the editor. The brush appears in the picker automatically.
 
-### Brush Picker UI
+#### Brush Picker UI
 
 The Properties panel contains a **Dropdown** (from the WGPUI component library) that lists all discovered brushes. Each item displays a small shape thumbnail (circle, square, or bristle strands) alongside the brush name. Selecting a brush immediately switches the active stamp; the selection is stored in `ToolState::active_brush_id` and the brush mask is locked in at the start of each stroke.
 
 ---
 
-## Painting Model
+### Painting Model
 
 The canvas is divided into 256 × 256 pixel tiles stored as raw RGBA8 buffers inside PIF. When a brush stroke begins, the viewport:
 
@@ -149,7 +179,7 @@ The WGPU renderer composites all visible layers each frame. Live tile data from 
 
 ---
 
-## Running Standalone
+### Running Standalone
 
 ```bash
 cd Plugin_Matter
@@ -160,24 +190,9 @@ The standalone runner loads brushes from `./brushes/` (the project directory). B
 
 ---
 
-## Controls
+### Progress
 
-| Action | Input |
-|---|---|
-| Paint | Left-click drag |
-| Erase | Select Eraser tool, then left-click drag |
-| Pan | Right-click drag, middle-click drag, or Hand tool + left-click drag |
-| Zoom | Scroll wheel |
-| Pick colour | Eyedropper tool, left-click |
-| Change brush | Brush dropdown in Properties panel |
-| Undo | Undo button in toolbar |
-| Redo | Redo button in toolbar |
-
----
-
-## Progress
-
-### Foundation
+#### Foundation
 
 - [x] Three-panel UI layout: layers, canvas, properties
 - [x] WGPU-backed canvas with dot-grid and canvas shadow shaders
@@ -186,7 +201,7 @@ The standalone runner loads brushes from `./brushes/` (the project directory). B
 - [x] Zoom to cursor with scroll wheel
 - [x] Brush cursor ring overlay (GPUI canvas overlay)
 
-### Document and Layer Model
+#### Document and Layer Model
 
 - [x] PIF (Pulsar Image Format) integration via asset manager
 - [x] Document open and create-new flows
@@ -201,7 +216,7 @@ The standalone runner loads brushes from `./brushes/` (the project directory). B
 - [ ] Layer groups and clipping masks
 - [ ] Merge layers command
 
-### Painting
+#### Painting
 
 - [x] Mask-aware brush stamp rasterisation (RGBA multi-channel)
 - [x] `.pbrush` bundle format (SVG + PNG masks, JSON config)
@@ -222,7 +237,7 @@ The standalone runner loads brushes from `./brushes/` (the project directory). B
 - [ ] Smear and blur brushes (B-channel driven)
 - [ ] PBR material-layer painting (G/B/A channels in properties panel)
 
-### Tools
+#### Tools
 
 - [x] Paint brush
 - [x] Eraser
@@ -233,7 +248,7 @@ The standalone runner loads brushes from `./brushes/` (the project directory). B
 - [ ] Transform tool (move, scale, rotate layer)
 - [ ] Gradient tool
 
-### History
+#### History
 
 - [x] Command pattern with execute/undo/redo
 - [x] Paint stroke command (full before/after tile snapshots)
@@ -242,7 +257,7 @@ The standalone runner loads brushes from `./brushes/` (the project directory). B
 - [ ] Stroke batching to reduce memory use on large canvases
 - [ ] Persistent history across sessions
 
-### Properties Panel
+#### Properties Panel
 
 - [x] Foreground colour picker
 - [x] Background colour picker
@@ -253,7 +268,7 @@ The standalone runner loads brushes from `./brushes/` (the project directory). B
 - [ ] Interactive opacity slider
 - [ ] Colour swatch history
 
-### Procedural and Material Pipeline
+#### Procedural and Material Pipeline
 
 - [ ] Node-based material graph editor
 - [ ] Noise generators (Perlin, Simplex, Voronoi, Cellular)
@@ -264,7 +279,7 @@ The standalone runner loads brushes from `./brushes/` (the project directory). B
 - [ ] 3D material preview sphere
 - [ ] Material export to engine-native formats
 
-### Polish
+#### Polish
 
 - [ ] Symmetry painting (horizontal, vertical, radial)
 - [ ] Filter layers (non-destructive adjustments)
@@ -273,7 +288,7 @@ The standalone runner loads brushes from `./brushes/` (the project directory). B
 
 ---
 
-## Dependencies
+### Dependencies
 
 - **GPUI** — UI framework and rendering host (Far-Beyond-Pulsar fork)
 - **WGPUI Component** — UI component library (buttons, dropdowns, colour pickers)
@@ -288,6 +303,6 @@ The standalone runner loads brushes from `./brushes/` (the project directory). B
 
 ---
 
-## License
+### License
 
-See the main Pulsar Engine license.
+MPL-2.0 (`LICENSE`).
