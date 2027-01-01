@@ -287,10 +287,10 @@ impl Document {
         }
     }
 
-    /// Whether [`Self::save`] can write: a bundle that is a folder. An archive
-    /// is rebuilt from the tiles handed to it, so writing none would lose all.
+    /// Whether [`Self::save`] can write: a document with a file. Tiles that
+    /// are not committed again stay, in a folder and in an archive alike.
     pub fn can_save(&self) -> bool {
-        self.path.is_some() && self.pif.read().save_mode() == SaveMode::Directory
+        self.path.is_some()
     }
 
     /// Write the layers into the bundle. Layers someone else wrote there are
@@ -344,6 +344,23 @@ mod tests {
     use super::*;
     use crate::state::commands::*;
     use crate::state::history::Command;
+
+    #[test]
+    fn a_layer_added_to_an_archive_is_saved() {
+        let dir = std::env::temp_dir().join(format!("matter_archive_test_{}", uuid::Uuid::new_v4()));
+        let path = dir.join("doc.pif");
+        std::fs::create_dir_all(&dir).unwrap();
+        PifAssetManager::create_new(&path, 64, 64, SaveMode::Archive)
+            .unwrap()
+            .commit_changes(HashMap::new())
+            .unwrap();
+        let mut doc = Document::open(path.clone()).unwrap();
+        doc.add_raster_layer("Ink".to_owned());
+        assert!(doc.can_save());
+        doc.save().unwrap();
+        assert_eq!(Document::open(path).unwrap().layers().len(), 1);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn a_renamed_layer_is_unsaved_until_the_bundle_lists_it() {
@@ -504,6 +521,69 @@ mod tests {
             bumps(doc, |d| d.history.undo().unwrap());
             bumps(doc, |d| d.history.redo().unwrap());
         }
+    }
+
+    /// An archive is rewritten whole on every commit. What the commit was not
+    /// handed must be carried over: untouched tiles and the other layer's.
+    #[test]
+    fn an_archive_keeps_the_tiles_a_commit_does_not_touch() {
+        let t = TestDoc::new();
+        let path = t.dir.join("archive.pif");
+        std::fs::create_dir_all(&t.dir).unwrap();
+        let mut pif = PifAssetManager::create_new(&path, 512, 512, SaveMode::Archive).unwrap();
+        for id in ["under", "over"] {
+            pif.manifest_mut().layers.push(Layer::Raster {
+                id: id.to_owned(),
+                name: id.to_owned(),
+                visible: true,
+                opacity: 1.0,
+                blend_mode: "normal".to_owned(),
+                tile_size: 256,
+                tiles: HashMap::new(),
+            });
+        }
+        let tile = |value: u8| vec![value; 256 * 256 * 4];
+        let key = |layer: &str, x, y| (layer.to_owned(), x, y);
+        let mut expected = HashMap::new();
+        for (value, layer) in [(10, "under"), (20, "over")] {
+            for (n, (x, y)) in [(0, 0), (1, 0), (0, 1), (1, 1)].into_iter().enumerate() {
+                expected.insert(key(layer, x, y), tile(value + n as u8));
+            }
+        }
+        pif.commit_changes(expected.clone()).unwrap();
+
+        let check = |expected: &HashMap<(String, u32, u32), Vec<u8>>| {
+            let doc = Document::open(path.clone()).unwrap();
+            for ((layer, x, y), pixels) in expected {
+                let read = doc.load_tile(layer, *x, *y).unwrap();
+                assert!(read == *pixels, "tile {x},{y} of layer {layer} changed");
+            }
+        };
+
+        // A stroke on one tile, committed and registered as the canvas does.
+        let mut doc = Document::open(path.clone()).unwrap();
+        let before = HashMap::from([(key("over", 1, 0), tile(21))]);
+        let after = HashMap::from([(key("over", 1, 0), tile(200))]);
+        doc.pif.write().commit_changes(after.clone()).unwrap();
+        let stroke = PaintStrokeCommand::from_tiles(doc.pif_handle(), before, after);
+        doc.history.push_executed(Box::new(stroke));
+        let mut painted = expected.clone();
+        painted.insert(key("over", 1, 0), tile(200));
+        check(&painted);
+
+        doc.history.undo().unwrap();
+        check(&expected);
+        doc.history.redo().unwrap();
+        check(&painted);
+
+        // A commit of no tiles, which is how layer changes are written.
+        doc.pif.write().manifest_mut().layers.reverse();
+        doc.pif.write().commit_changes(HashMap::new()).unwrap();
+        check(&painted);
+        assert_eq!(
+            Document::open(path.clone()).unwrap().layers()[0].id(),
+            "over"
+        );
     }
 
     #[test]
