@@ -133,6 +133,17 @@ pub struct Document {
 
     /// Viewport state
     pub viewport: ViewportState,
+
+    /// The layers as the bundle on disk lists them. Strokes write the bundle
+    /// as they are made; changes to the layers themselves wait for a save.
+    written: serde_json::Value,
+
+    /// [`Self::has_unwritten_layers`] as of a revision.
+    checked: parking_lot::Mutex<Option<(u64, bool)>>,
+}
+
+fn json(layers: &[Layer]) -> serde_json::Value {
+    serde_json::to_value(layers).unwrap_or_default()
 }
 
 impl Document {
@@ -152,11 +163,15 @@ impl Document {
             history: History::default(),
             tool_state: ToolState::default(),
             viewport: ViewportState::new(),
+            written: serde_json::Value::Null,
+            checked: Default::default(),
         };
 
         // Add a default background layer
         let layer_id = doc.add_raster_layer("Background".to_string());
         doc.active_layer = Some(layer_id);
+        // Nothing of it is the person's yet.
+        doc.written = json(&doc.layers());
 
         Ok(doc)
     }
@@ -169,8 +184,11 @@ impl Document {
             let canvas = &pif.manifest().canvas;
             (canvas.width, canvas.height)
         };
+        let written = json(&pif.manifest().layers);
 
         Ok(Self {
+            written,
+            checked: Default::default(),
             path: Some(path),
             pif: SharedPif::new(pif),
             active_layer,
@@ -246,6 +264,55 @@ impl Document {
         Ok(pif.load_raster_tile(layer_id, tile_x, tile_y)?)
     }
 
+    /// Whether the layers differ from what the bundle on disk lists.
+    pub fn has_unwritten_layers(&self) -> bool {
+        let revision = self.revision();
+        let mut checked = self.checked.lock();
+        match *checked {
+            Some((at, differs)) if at == revision => differs,
+            _ => {
+                let differs = json(&self.layers()) != self.written;
+                *checked = Some((revision, differs));
+                differs
+            }
+        }
+    }
+
+    /// The bundle on disk now lists the layers held here. A document without
+    /// a file of its own stays as it is: its bundle is a temporary one.
+    pub fn note_written(&mut self) {
+        if self.path.is_some() {
+            self.written = json(&self.layers());
+            *self.checked.lock() = None;
+        }
+    }
+
+    /// Whether [`Self::save`] can write: a bundle that is a folder. An archive
+    /// is rebuilt from the tiles handed to it, so writing none would lose all.
+    pub fn can_save(&self) -> bool {
+        self.path.is_some() && self.pif.read().save_mode() == SaveMode::Directory
+    }
+
+    /// Write the layers into the bundle. Layers someone else wrote there are
+    /// not replaced.
+    pub fn save(&mut self) -> std::result::Result<(), String> {
+        let Some(path) = self.path.clone().filter(|_| self.can_save()) else {
+            return Err("this image cannot be saved".to_owned());
+        };
+        let on_disk = PifAssetManager::open(&path).map_err(|error| error.to_string())?;
+        let on_disk = json(&on_disk.manifest().layers);
+        if on_disk != self.written && on_disk != json(&self.layers()) {
+            return Err(ui_common::document_io::changed_on_disk());
+        }
+        self.pif
+            .write()
+            .commit_changes(HashMap::new())
+            .map_err(|error| error.to_string())?;
+        self.note_written();
+        self.is_dirty = false;
+        Ok(())
+    }
+
     /// Check if document has unsaved changes
     pub fn is_dirty(&self) -> bool {
         self.is_dirty
@@ -278,6 +345,24 @@ mod tests {
     use crate::state::commands::*;
     use crate::state::history::Command;
 
+    #[test]
+    fn a_renamed_layer_is_unsaved_until_the_bundle_lists_it() {
+        let dir = std::env::temp_dir().join(format!("matter_save_test_{}", uuid::Uuid::new_v4()));
+        let path = dir.join("doc.pif");
+        PifAssetManager::create_new(&path, 64, 64, SaveMode::Directory)
+            .unwrap()
+            .commit_changes(HashMap::new())
+            .unwrap();
+        let mut doc = Document::open(path.clone()).unwrap();
+        assert!(!doc.has_unwritten_layers());
+        doc.add_raster_layer("Ink".to_owned());
+        assert!(doc.has_unwritten_layers());
+        doc.save().unwrap();
+        assert!(!doc.has_unwritten_layers());
+        assert_eq!(Document::open(path).unwrap().layers().len(), 1);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
     /// Document backed by a PIF bundle in a scratch directory removed on drop.
     struct TestDoc {
         doc: Document,
@@ -297,6 +382,8 @@ mod tests {
                 active_layer: None,
                 is_dirty: false,
                 history: History::default(),
+                written: serde_json::Value::Null,
+                checked: Default::default(),
                 tool_state: ToolState::default(),
                 viewport: ViewportState::new(),
             };

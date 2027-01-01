@@ -471,8 +471,11 @@ impl CanvasViewport {
 
         let mut doc = self.document.write();
         // Write live tiles to PIF (bumps the document revision).
-        let _ = doc.pif.write().commit_changes(stroke.tiles_current.clone());
+        let written = doc.pif.write().commit_changes(stroke.tiles_current.clone());
         doc.mark_dirty();
+        if written.is_ok() {
+            doc.note_written();
+        }
 
         // Register for undo — the changes are already applied so we use push_executed.
         let cmd = PaintStrokeCommand::from_tiles(

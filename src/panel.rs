@@ -158,6 +158,18 @@ impl Panel for MatterEditorPanel {
     fn tab_icon(&self, _cx: &App) -> Option<IconName> {
         Some(IconName::EditPencil)
     }
+
+    fn tab_unsaved(&self, _cx: &App) -> bool {
+        self.document.read().has_unwritten_layers()
+    }
+
+    fn can_save_tab(&self, _cx: &App) -> bool {
+        self.document.read().can_save()
+    }
+
+    fn save_tab(&mut self, _: &mut Window, _cx: &mut App) -> ui::dock::SaveTab {
+        Task::ready(self.document.write().save())
+    }
 }
 
 impl EventEmitter<PanelEvent> for MatterEditorPanel {}
@@ -224,6 +236,15 @@ impl Render for MatterEditorPanel {
             .flex_col()
             .bg(theme.background)
             .track_focus(&self.focus_handle)
+            .on_key_down(cx.listener(|this, event: &KeyDownEvent, _, cx| {
+                if event.keystroke.modifiers.secondary() && event.keystroke.key == "s" {
+                    cx.stop_propagation();
+                    if let Err(error) = this.document.write().save() {
+                        tracing::warn!("matter editor: not saved: {error}");
+                    }
+                    cx.notify();
+                }
+            }))
             // The host's shared Undo/Redo (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z,
             // Ctrl+Y) and the Edit menu, for this document (#931).
             .on_action(cx.listener(|this, _: &plugin_editor_api::Undo, _, cx| this.undo(cx)))
