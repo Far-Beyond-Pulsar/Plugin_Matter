@@ -1,5 +1,7 @@
 //! Document state wrapping PIF asset manager
 
+#![cfg_attr(test, expect(clippy::disallowed_methods))]
+
 use parking_lot::{Mutex, MutexGuard};
 use pulsar_image_format::model::Layer;
 use pulsar_image_format::{PifAssetManager, SaveMode};
@@ -347,7 +349,8 @@ mod tests {
 
     #[test]
     fn a_layer_added_to_an_archive_is_saved() {
-        let dir = std::env::temp_dir().join(format!("matter_archive_test_{}", uuid::Uuid::new_v4()));
+        let dir =
+            std::env::temp_dir().join(format!("matter_archive_test_{}", uuid::Uuid::new_v4()));
         let path = dir.join("doc.pif");
         std::fs::create_dir_all(&dir).unwrap();
         PifAssetManager::create_new(&path, 64, 64, SaveMode::Archive)
