@@ -44,11 +44,26 @@ struct TileVertex {
     uv: [f32; 2],
 }
 
-fn as_bytes<T: Copy>(v: &T) -> &[u8] {
+/// A type whose bytes can be uploaded as they are.
+///
+/// # Safety
+/// It has no padding bytes.
+unsafe trait NoPadding: Copy {}
+// SAFETY: `#[repr(C)]` and `f32` fields only.
+unsafe impl NoPadding for GridUniforms {}
+// SAFETY: as above.
+unsafe impl NoPadding for TileUniforms {}
+// SAFETY: as above.
+unsafe impl NoPadding for TileVertex {}
+
+fn as_bytes<T: NoPadding>(v: &T) -> &[u8] {
+    // SAFETY: the bytes of one `T`, all initialised (`NoPadding`), borrowed as
+    // long as `v`.
     unsafe { std::slice::from_raw_parts(v as *const T as *const u8, std::mem::size_of::<T>()) }
 }
 
-fn slice_as_bytes<T: Copy>(v: &[T]) -> &[u8] {
+fn slice_as_bytes<T: NoPadding>(v: &[T]) -> &[u8] {
+    // SAFETY: as in `as_bytes`, over the slice's own length.
     unsafe { std::slice::from_raw_parts(v.as_ptr() as *const u8, std::mem::size_of_val(v)) }
 }
 
