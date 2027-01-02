@@ -2,6 +2,9 @@
 name = "plugin_matter"
 version = "0.1.1"
 edition = "2021"
+license = "MPL-2.0"
+authors = ["Far Beyond Pulsar"]
+repository = "https://github.com/Far-Beyond-Pulsar/Plugin_Matter"
 
 [lib]
 crate-type = ["lib", "cdylib"]
