@@ -3,6 +3,8 @@
 //! embedded in the binary (`examples_assets/`). Each `.pif` bundle is a valid
 //! Pulsar Image Format document (a folder holding `manifest.json`).
 
+#![cfg_attr(test, expect(clippy::disallowed_methods))]
+
 use std::sync::Arc;
 
 use engine_fs::{EmbeddedFile, FileProvider, FolderSource, InGame, MemoryFolder, PluginFolder};
